@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070503">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>DEEPFIELD-9 // Procedural Observatory</title>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -99,12 +103,50 @@ body.panelClosed #fsBtn{right:54px}
 /* ---- idle auto-hide (fault readout stays visible) ---- */
 #hud,#panel,#panelToggle,#inspector,#hint{transition:opacity .35s ease}
 body.uiHidden #hud,body.uiHidden #panel,body.uiHidden #panelToggle,body.uiHidden #fsBtn,
-body.uiHidden #inspector,body.uiHidden #hint{opacity:0;pointer-events:none}
+body.uiHidden #inspector,body.uiHidden #hint,body.uiHidden #dock{opacity:0;pointer-events:none}
 body.uiHidden,body.uiHidden #view{cursor:none}
 
-@media(max-width:760px){
-  #panel{width:236px}#panelToggle{right:264px}#fsBtn{right:304px}#hud{min-width:0;transform:scale(.85);transform-origin:top left}
-  #hint{display:none}
+/* ================= touch / mobile ================= */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:none}
+#view{touch-action:none}
+#panel{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+input[type=range]{touch-action:pan-y}
+#dock,#insClose{display:none}
+body.mob{--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--dockH:74px}
+body.mob #dock{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sb));gap:7px;z-index:7;
+  padding:6px;background:var(--bg-panel);border:1px solid var(--line);box-shadow:0 0 0 1px #000;transition:opacity .35s ease}
+#dock .btn{width:54px;height:50px;padding:0;justify-content:center;flex-direction:column;gap:3px;font-size:11px;letter-spacing:1px;line-height:1}
+#dock .btn svg{width:16px;height:16px}
+body.mob #panelToggle,body.mob #fsBtn{display:none}
+body.mob #hud{left:calc(8px + var(--sl));top:calc(8px + var(--st));min-width:0;padding:5px 9px 4px}
+body.mob #hud .t{font-size:17px}
+body.mob #hud .t .cur{width:6px;height:10px}
+body.mob #hud .s,body.mob #hud .xm{display:none}
+body.mob #hud .rows{font-size:13px;gap:0 8px}
+body.mob #panel{left:calc(8px + var(--sl));right:calc(8px + var(--sr));top:auto;width:auto;bottom:calc(var(--dockH) + 10px + var(--sb));
+  max-height:min(62vh,540px);padding:10px 12px 18px}
+body.mob #panel.hidden{transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none}
+body.mob #inspector{left:calc(8px + var(--sl));right:calc(8px + var(--sr));bottom:calc(var(--dockH) + 10px + var(--sb));max-width:none;min-width:0;
+  padding:9px 46px 8px 11px}
+body.mob #inspector .f{display:none}
+body.mob #insClose{display:inline-flex;position:absolute;right:6px;top:6px;width:34px;height:34px;padding:0;justify-content:center;font-size:18px}
+body.mob #hint{display:none;bottom:calc(var(--dockH) + 16px + var(--sb));font-size:13px;white-space:normal;text-align:center;width:92%}
+body.mob #hint.show{display:block}
+body.mob .chip{padding:11px 4px;font-size:15px}
+body.mob .btn{min-height:40px}
+body.mob .mini{min-height:32px;font-size:14px;padding:4px 12px}
+body.mob input[type=range]{height:32px}
+/* only the thumb is grabbable: a swipe that starts on the track scrolls the panel instead of changing the value */
+body.mob input[type=range]{pointer-events:none}
+body.mob input[type=range]::-webkit-slider-thumb{width:26px;height:34px;margin-top:-14px;pointer-events:auto}
+body.mob input[type=range]::-moz-range-thumb{pointer-events:auto}
+body.mob input[type=range]::-moz-range-thumb{width:24px;height:32px}
+body.mob .pal{padding:11px 8px}
+body.mob .seedrow input{font-size:16px;padding:8px}
+body.mob #fault{max-width:92vw;font-size:13px;top:calc(8px + var(--st))}
+@media (orientation:landscape){
+  body.mob #panel{left:auto;width:min(330px,46vw);top:calc(8px + var(--st));bottom:calc(var(--dockH) + 10px + var(--sb));max-height:none}
+  body.mob #inspector{right:auto;width:min(340px,46vw)}
 }
 </style>
 </head>
@@ -118,12 +160,13 @@ body.uiHidden,body.uiHidden #view{cursor:none}
   <div class="s">PROCEDURAL OBSERVATORY CONSOLE</div>
   <div class="rows">
     <em>SECTOR</em><b id="hSector">0000/0000</b>
-    <em>HEADING</em><b id="hHdg">000</b>
-    <em>VELOCITY</em><b id="hVel">0.0</b>
+    <em class="xm">HEADING</em><b class="xm" id="hHdg">000</b>
+    <em class="xm">VELOCITY</em><b class="xm" id="hVel">0.0</b>
     <em>MAGNIFICATION</em><b id="hZoom">1.00x</b>
     <em>BODIES</em><b id="hBodies">0</b>
-    <em>NEXT JUMP</em><b id="hJump">—</b>
+    <em class="xm">NEXT JUMP</em><b class="xm" id="hJump">—</b>
     <em>FPS</em><b id="hFps">--</b>
+    <em class="xm">STREAM LOAD</em><b class="xm" id="hLoad">OFF</b>
   </div>
 </div>
 
@@ -135,9 +178,18 @@ body.uiHidden,body.uiHidden #view{cursor:none}
 
 <button class="btn" id="fsBtn" title="Fullscreen (F)"></button>
 
+<div id="dock">
+  <button class="btn" id="dkOut" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M2 7h12v2H2z" fill="currentColor"/></svg><span>ZOOM-</span></button>
+  <button class="btn" id="dkIn" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M2 7h12v2H2zM7 2h2v12H7z" fill="currentColor"/></svg><span>ZOOM+</span></button>
+  <button class="btn" id="dkPause" aria-label="Pause"><svg viewBox="0 0 16 16"><path d="M3 1h4v14H3zM9 1h4v14H9z" fill="currentColor"/></svg><span>PAUSE</span></button>
+  <button class="btn" id="dkPanel" aria-label="Console"><svg viewBox="0 0 16 16"><path d="M1 3h14v2H1zM1 7h14v2H1zM1 11h14v2H1z" fill="currentColor"/></svg><span>MENU</span></button>
+  <button class="btn" id="dkFs" aria-label="Fullscreen"><svg viewBox="0 0 14 14"><path d="M1 1h5v2H3v3H1zM8 1h5v5h-2V3H8zM1 8h2v3h3v2H1zM11 8h2v5H8v-2h3z" fill="currentColor"/></svg><span>FULL</span></button>
+</div>
+
 <aside id="panel"></aside>
 
 <div id="inspector">
+  <button class="btn" id="insClose" aria-label="Release target">&#x2715;</button>
   <div class="n" id="insName">-</div>
   <div class="c" id="insClass">-</div>
   <div class="rows" id="insRows"></div>
@@ -308,6 +360,7 @@ function famCol(R,f,tier){
 /* ---------------- settings ---------------- */
 const S={ps:4,dither:.65,glow:.9,twinkle:.7,dots:.35,scan:.12,drift:16,ztzoom:1,tint:1,fps:60,crisp:true,sprSize:1,megaMin:30,dmode:'classic',dpat:'bayer',anchor:'screen',match:'perceptual',snapq:'live',
          autoReroll:false,rerollMin:60,
+         stream:false,sfps:30,sdither:.5,chunky:false,ssep:34,sdcell:false,stw:.6,sdual:true,
          stars:1,neb:1,deep:1,planets:1,small:1,traffic:1,events:1,paused:false};
 let zoom=1;
 const ON={};const TYPELIST=[
@@ -321,15 +374,15 @@ const ON={};const TYPELIST=[
  ['probe','PROBES'],['chars','FUN BODIES'],
  ['earth','EARTHS'],['ocean','OCEAN WORLDS'],['storm','HYPERCANES'],
  ['sat','SATELLITES'],['ufo','UFOS'],['astro','ASTRONAUTS'],
- ['food','SPACE SNACKS'],['sign','NEON SIGNS'],['icon','ICONS'],['worm','WORMHOLES'],['jelly','VOID JELLIES'],['beacon','LIGHTHOUSES'],['nova','SUPERNOVAE'],['rock','ROCKS'],['junk','SPACE JUNK'],['field','DEBRIS FIELDS'],['xtra','ANOMALIES'],['mega','MEGA EVENTS']];
+ ['food','SPACE SNACKS'],['sign','NEON SIGNS'],['icon','ICONS'],['worm','WORMHOLES'],['jelly','VOID JELLIES'],['beacon','LIGHTHOUSES'],['nova','SUPERNOVAE'],['rock','ROCKS'],['junk','SPACE JUNK'],['field','DEBRIS FIELDS'],['xtra','ANOMALIES'],['megaev','MEGA EVENTS']];
 TYPELIST.forEach(t=>ON[t[0]]=true);
 
 /* ---------------- URL parameters (read on load, kept in sync) ---------------- */
 const S_DEF=Object.assign({},S);
 const NUMR={ps:[2,8],dither:[0,1],glow:[0,1.5],twinkle:[0,1],dots:[0,1],scan:[0,1],drift:[0,30],
   ztzoom:[.35,3],fps:[10,300],stars:[0,2],neb:[0,2],deep:[0,2],planets:[0,2],small:[0,2],
-  traffic:[0,2],events:[0,2],tint:[0,1],sprSize:[.5,2],rerollMin:[60,1440],megaMin:[5,180]};
-const BOOLK=['crisp','autoReroll'];
+  traffic:[0,2],events:[0,2],tint:[0,1],sprSize:[.5,2],rerollMin:[60,1440],megaMin:[5,180],sfps:[15,60],sdither:[0,1],ssep:[0,80],stw:[0,1]};
+const BOOLK=['crisp','autoReroll','stream','chunky','sdcell','sdual'];
 const STR={dmode:['classic','mix'],dpat:['bayer','blue'],anchor:['screen','nebula','world'],match:['perceptual','rgb'],snapq:['live','atkinson','floyd']};
 const URLC={seed:null,pal:null,panel:null,ui:null,fs:false};
 (function(){
@@ -358,6 +411,8 @@ const URLC={seed:null,pal:null,panel:null,ui:null,fs:false};
   if(q.has('ui'))URLC.ui=!no(q.get('ui'));
   if(q.has('fault')&&no(q.get('fault')))window._noFault=true;
   if(q.has('fs')&&!no(q.get('fs')))URLC.fs=true;
+  /* phones: a slightly finer pixel grid shows more of the world on a small screen (still overridable with ?ps=) */
+  if(!q.has('ps')&&(matchMedia('(pointer:coarse)').matches||innerWidth<=760))S.ps=3;
 })();
 
 /* ---------------- universe state ---------------- */
@@ -388,13 +443,34 @@ const low=cv,lctx=cv.getContext('2d',{willReadFrequently:true});
 /* crossfade snapshot canvas — allocated once, reused for every reroll */
 const fadeC=document.getElementById('fade'),fctx=fadeC.getContext('2d');
 const FADE_DUR=2200;
-const fade={active:false,t0:0};
+const fade={active:false,t0:0,snap:null,out:null,step:-1};
+const BAY4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function irisMask(kk){
+  const src=fade.snap.data,out=fade.out&&fade.out.width===lw&&fade.out.height===lh?fade.out:(fade.out=fctx.createImageData(lw,lh)),o=out.data;
+  const hw=lw/2,hh=lh/2,R=kk*1.4;
+  for(let y=0,i=0;y<lh;y++){
+    const by=y>>1,ny=((by*2+1-hh)/hh)*(hh/hw>0?1:1);
+    for(let x=0;x<lw;x++,i+=4){
+      const bx=x>>1,nx=(bx*2+1-hw)/hw;
+      const d=Math.hypot(nx,ny*.8)*.8+(BAY4[((by&3)<<2)|(bx&3)]/16-.5)*.2;
+      if(d>R){o[i]=src[i];o[i+1]=src[i+1];o[i+2]=src[i+2];o[i+3]=255;}else o[i+3]=0;
+    }
+  }
+  fctx.putImageData(out,0,0);
+}
 let PX=4,lw=0,lh=0,ovTile=null;
-function calcPX(){return Math.max(S.ps,Math.ceil(Math.sqrt(innerWidth*innerHeight/340000)));}
+function calcPX(){
+  let p=Math.max(S.ps,Math.ceil(Math.sqrt(innerWidth*innerHeight/340000)));
+  /* stream mode: pixel blocks of 4 or 8 screen px sit exactly on H.264 transform/macroblock boundaries */
+  if(S.stream){p=Math.max(4,Math.round(p/4)*4);if(S.chunky)p=Math.max(8,p);}
+  return p;
+}
+function applyStream(){rebuildLUT();resize();warm();}
 function buildMasks(){
   try{
     /* dot matrix + scanlines baked into ONE small tile; the browser composites it as a static layer */
-    const ad=S.dots>.02?Math.min(1,S.dots*1.7)*.85:0,as=S.scan>.02?S.scan*.55:0;
+    const dts=S.stream?0:S.dots,scn=S.stream?0:S.scan;
+    const ad=dts>.02?Math.min(1,dts*1.7)*.85:0,as=scn>.02?scn*.55:0;
     if(!ad&&!as){ovTile=null;ov.style.display='none';return;}
     const c=document.createElement('canvas');c.width=c.height=PX;const g=c.getContext('2d');
     const d=document.createElement('canvas');d.width=d.height=PX;const x=d.getContext('2d');
@@ -419,7 +495,10 @@ function resize(){
   fade.active=false;fadeC.style.display='none';  /* dimension change invalidates the frozen frame */
   buildMasks();
 }
-addEventListener('resize',resize);
+let rzT=0;
+addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{updMob();resize();},120);});
+function updMob(){document.body.classList.toggle('mob',matchMedia('(pointer:coarse)').matches||innerWidth<=760);}
+updMob();
 
 /* ---------------- bayer dither post-process ---------------- */
 const B8=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,
@@ -438,9 +517,10 @@ const clampf=v=>v<0?0:v>255?255:v;
 function rebuildLUT(){
   const blue=S.dpat==='blue';
   TH=blue?TH_BLUE:TH_BAYER;THMASK=blue?63:7;THSH=blue?6:3;
-  const n=blue?4096:64,a=S.dither*72,sm=Math.min(1,S.dither/.65);
+  const dv=S.stream?S.sdither:S.dither,n=blue?4096:64,a=dv*72,sm=Math.min(1,dv/.65);
   for(let i=0;i<n;i++){OFF[i]=(TH[i]-.5)*a;THX[i]=32+(TH[i]*64-32)*sm;const o=OFF[i],b0=i<<8;for(let v=0;v<256;v++)QTAB[b0|v]=clampf(v+o)>>3;}
   if(P.cache)P.cache.fill(0);
+  gk.fill(0);
 }
 /* OKLab helpers (palette is converted once per palette change; pixels only on cache misses) */
 const lin8=new Float32Array(256);
@@ -478,8 +558,10 @@ function nearest(r,g,b){
 }
 /* pair-mix: for each colour pick the two palette colours (and ratio, in linear light) whose mix is closest;
    the ordered pattern then decides which of the two each pixel gets. Cached per 15-bit colour key. */
-const mc1=new Uint8Array(32768),mc2=new Uint8Array(32768),mrt=new Uint8Array(32768),mok=new Uint8Array(32768);
-function resetMixCache(){mok.fill(0);}
+const mc1=new Uint8Array(32768),mc2=new Uint8Array(32768),mrt=new Uint8Array(32768),mok=new Uint8Array(32768),mdy=new Uint8Array(32768);
+const palY=k=>.299*P.R[k]+.587*P.G[k]+.114*P.B[k];
+const gk=new Uint8Array(32768),gflat=new Uint8Array(32768);   /* stream dither gate: 0 unknown, 1 flat, 2 dither */
+function resetMixCache(){mok.fill(0);gk.fill(0);}
 const _cd=new Float32Array(256),_ci=new Int32Array(10);
 function mixFor(r,g,b,key){
   const N=P.n,perc=S.match==='perceptual'&&P.ok,K=Math.min(10,N),lr=lin8[r],lg=lin8[g],lb=lin8[b],dist=_cd,ok=P.ok,L=P.lin;
@@ -512,37 +594,66 @@ function mixFor(r,g,b,key){
       if(cost<bc){bc=cost;b1=i;b2=j;br=q;}
     }
   }
-  mc1[key]=b1;mc2[key]=b2;mrt[key]=br;mok[key]=1;
+  mc1[key]=b1;mc2[key]=b2;mrt[key]=br;mok[key]=1;mdy[key]=Math.min(255,Math.abs(palY(b1)-palY(b2)));
 }
 let snapMode=null;
-function post(){
+/* stream mode, two-stage dithering: the far layers (stars / nebulae) are quantised first with a pattern pinned to the nebula layer;
+   everything drawn afterwards (planets, suns, ships...) is quantised on top with a pattern pinned to the WORLD. Each dither
+   texture therefore travels with the thing it dithers, so scrolling is pure translation = near-free motion vectors. */
+let streamSnap=null;
+function post(stage){
   if(snapMode)return postDiffuse(snapMode);
   const img=lctx.getImageData(0,0,lw,lh),d=img.data,d32=new Uint32Array(d.buffer),P32=P.p32,ms=THMASK,sh=THSH;
   /* anchor the pattern to a parallax layer so soft gradients don't shimmer under a fixed grid while scrolling */
+  const st=S.stream,sepY=S.ssep,dsh=(st&&S.sdcell)?1:0;
   let ox=0,oy=0;
-  if(S.anchor!=='screen'){const p=S.anchor==='nebula'?.55:1;ox=Math.round(cam.x*p*zoom);oy=Math.round(cam.y*p*zoom);}
+  /* stream mode: pin the dither pattern to a layer so it scrolls WITH the gradients (cheap motion vectors).
+     Use the real (un-snapped) camera so the pattern and the layer round to the same whole pixel. */
+  const anc=(st&&S.anchor==='screen')?'nebula':S.anchor;
+  const ccx=st?rawCx:cam.x,ccy=st?rawCy:cam.y;
+  if(st&&stage===2){ox=Math.round(ccx*zoom);oy=Math.round(ccy*zoom);}
+  else if(anc!=='screen'){const p=anc==='nebula'?.55:1;ox=Math.round(ccx*p*zoom);oy=Math.round(ccy*p*zoom);}
+  const msk=(st&&stage===2)?streamSnap:null;
   if(S.dmode==='mix'){
     for(let y=0,i=0,q=0;y<lh;y++){
-      const row=((y+oy)&ms)<<sh;
+      const row=(((y+oy)>>dsh)&ms)<<sh;
       for(let x=0;x<lw;x++,i+=4,q++){
+        if(msk&&d32[q]===msk[q])continue;
         const r=d[i],g=d[i+1],b=d[i+2],key=((r>>3)<<10)|((g>>3)<<5)|(b>>3);
         if(!mok[key])mixFor(r,g,b,key);
-        d32[q]=P32[THX[row|((x+ox)&ms)]<mrt[key]?mc2[key]:mc1[key]];
+        /* stream mode: two near-identical colours (empty sky haze) are not worth a dither texture */
+        const th=(st&&mdy[key]<sepY)?32:THX[row|(((x+ox)>>dsh)&ms)];
+        d32[q]=P32[th<mrt[key]?mc2[key]:mc1[key]];
       }
     }
   }else{
     const cache=P.cache,QT=QTAB;
     for(let y=0,i=0,q=0;y<lh;y++){
-      const row=((y+oy)&ms)<<sh;
+      const row=(((y+oy)>>dsh)&ms)<<sh;
       for(let x=0;x<lw;x++,i+=4,q++){
-        const oi=row|((x+ox)&ms),b0=oi<<8,r=d[i],g=d[i+1],b=d[i+2],key=(QT[b0|r]<<10)|(QT[b0|g]<<5)|QT[b0|b];
+        if(msk&&d32[q]===msk[q])continue;
+        const oi=row|(((x+ox)>>dsh)&ms),b0=oi<<8,r=d[i],g=d[i+1],b=d[i+2];
+        if(st&&sepY>0){
+          /* stream mode: where the dither could only move between near-identical colours (empty sky, faint haze)
+             it would just be a texture for the encoder to choke on -> flat nearest colour instead */
+          const rk=((r>>3)<<10)|((g>>3)<<5)|(b>>3);
+          let gv=gk[rk];
+          if(!gv){
+            const amp=S.sdither*36,lo=nearest(clampf(r-amp),clampf(g-amp),clampf(b-amp)),hi=nearest(clampf(r+amp),clampf(g+amp),clampf(b+amp));
+            gv=Math.abs(palY(lo)-palY(hi))<sepY?1:2;gk[rk]=gv;
+            if(gv===1)gflat[rk]=nearest(r,g,b);
+          }
+          if(gv===1){d32[q]=P32[gflat[rk]];continue;}
+        }
+        const key=(QT[b0|r]<<10)|(QT[b0|g]<<5)|QT[b0|b];
         let ci=cache[key];
-        if(ci===0){const o=OFF[oi];ci=nearest(clampf(r+o),clampf(g+o),clampf(b+o))+1;cache[key]=ci;}
+        if(ci===0){ci=nearest(clampf(r+OFF[oi]),clampf(g+OFF[oi]),clampf(b+OFF[oi]))+1;cache[key]=ci;}
         d32[q]=P32[ci-1];
       }
     }
   }
   lctx.putImageData(img,0,0);
+  if(stage===1)streamSnap=new Uint32Array(d32);          /* keep the stage-1 result to tell later paint from background */
 }
 /* error diffusion for SNAPSHOT only (it flickers badly in motion, but stills look great) */
 function postDiffuse(kind){
@@ -720,7 +831,16 @@ const PIX={
  boo:{"pal":["000000","c0c0c0","e0e0e0","f8f8f8","f81058"],"f":[["......00000.....","....001111100...","...01122222110..","..0122333332210.",".01233333303010.","0120003333030210","0120330333030210",".020333333333210","0123033334343410","0112333334444410","0123333334444410","012333334444410.",".01223334342410.","..011222222110..","...0011111100...",".....000000....."]],"k":1,"fps":0,"seq":null},
  flower:{"pal":["000000","f88800","b82800","00f800","00b800"],"f":[[".......00.......","..0...0110...0..",".010.011110.020.",".01101111110110.","0111111111111120","0111001110011120","0110110101101120","0111111111111220",".01111111111120.","..021111112220..","...0022222200...",".....000000.....","..000.0340000...",".0334003403340..","033334030333340.","044444000444440."]],"k":1,"fps":0,"seq":null},
  kong:{"pal":["714d35","eac8a3","fe1322","8d8d8d","000000","ffffff","53301d","eccba0"],"f":[["........0000.......",".......0000........","......0000000....11","......00011111..111",".....21103404...111","....0211054141.0111","...0002111101010000","..00000141111111000","..0000021444444000.","..0000000111111000.",".0000600001111000..",".0000600002220000..",".0006600001227.....","0000060001122......","0000060000.22......","0100606100..22.....",".1111.1111..22....."]],"k":1,"fps":0,"seq":null},
- pokeball:{"pal":["484039","403830","ffe4d9","f04028","a7102e","000000","e1e1f0","888078","424033"],"f":[["...0001...","..122341..",".12233441.","0333344440","5334114445","5141675455","5685775575",".56655775.","..577775..","...5555..."]],"k":2,"fps":0,"seq":null}
+ pokeball:{"pal":["484039","403830","ffe4d9","f04028","a7102e","000000","e1e1f0","888078","424033"],"f":[["...0001...","..122341..",".12233441.","0333344440","5334114445","5141675455","5685775575",".56655775.","..577775..","...5555..."]],"k":2,"fps":0,"seq":null},
+ mario:{"pal":["500000","ff4070","ffd870","d8a038","ffffff","885818","b02860","000000","ff7068","ffd0c0","203088","80d8c8","408098"],"f":[["........0000......","......00122100....",".....0113224110...","..55566677776110..",".544457777777710..",".544458878878870..",".544459979979975..","..555779999997795.","..061087888879585.","...0110777777855..","...06108777785610.","....0605555556550.","....06abbbbb65445.",".....acb44bb45445.",".....acc44bb4c55..","....acccccbbbba...","....acccccccbba...","...acccccccccca...","..7555aaaaaa5557..",".75257......75257.",".77777......77777."],["......0000........","....00122100......","...0113224110.....","..06667777611555..","..067777777754445.","..078878878854445.","..579979979954445.",".597799999977555..",".585978888780160..","..5587777770110...",".01658777780160...",".0556555555060....",".54456bbbbba60....",".54454bb44bba.....","..55c4bb44bba.....","...acccbbbbbca....","...accccccbbca....","...acccccccccca...","..7555aaaaaa5557..",".75257......75257.",".77777......77777."],["......0000........","....00122100......","...0113224110.....","..066677776110....","..067777777710....","..078878878870....","..579979979975....",".59779999997795...",".58597888879585...","..558777777855....",".01658777785000...",".055655555506110..",".54456bbbbba55110.",".54454bb44b544510.","..55c4bb44b54455..","...acccbbbbb555...","...accccccbbca....","...acccccccccca...","..7555aaaaaa5557..",".75257......75257.",".77777......77777."],["..................","..................","......0000........","....00122100......","...0113224110.....","..066677776110....","..067777777710....","..078878878870....","..579979979975....",".59779999997795...",".58797888879785...","015587777778500...","0155587777856110..","05445555555a55110.",".54454bb44b544510.","..55a4bb44b54455..","....accbbbbb555...","....acccccccccca..","...7555aaaaaa5557.","..75257......75257","..77777......77777"],["..................","..................","..................","..................","......0000........","....00122100......","...0113224110.....","..066677776110....","..067777777710....","..578878878875....",".59799799799795...",".58779999997785...","0155978888795510..","0155877777785510..","0544587777854450..",".54455555555445...","..55c44bb44c55a...","..aaccccccbbbcca..","..7555aaaaaa5557..",".75257......75257.",".77777......77777."],["..................","..................","..................","..................",".......0000.......",".....00122100.....","....0113224110....","...066677776110...","...067777777710...","...578878878875...","..59799799799795..","..58779999997785..",".0155978888795510.",".0155877777785510.",".0544587777854450.","..54455555555445..","..a55c44bb44c55...",".accccccccbbbaa...",".7555aaaaaa5557...","75257......75257..","77777......77777.."],["..................","..................","........0000......","......00122100....",".....0113224110...","....066677776110..","....067777777710..","....078878878870..","....579979979975..","...59779999997795.","...58597888879585.","...055877777785510","..0116587777855510",".01155a55555554450",".015445c44bb45445.","..05445c44bb4c55..","...a55cccccbba....","..acccccccccca....",".7555aaaaaa5557...","75257......75257..","77777......77777.."],["........0000......","......00122100....",".....0113224110...","....066677776110..","....067777777710..","....078878878870..","....579979979975..","...59779999997795.","...58597888879585.","....558777777855..","...00058777785610.","..011605555556550.",".01155abbbbb65445.",".015445c44bb45445.","..55445c44bb4c55..","...555ccccbbbba...","....acccccccbba...","...acccccccccca...","..7555aaaaaa5557..",".75257......75257.",".77777......77777."]],"k":1,"fps":6,"seq":null},
+ peach:{"pal":["f8f8f8","f8d870","d8a038","885818","000000","f8d0c0","e800b0"],"f":[["...................0.0..",".........0.0.0...0.0.0.0","...0.....10101...0.00.0.",".0.00..222112133..0000..","00.00.22344444330.0000..","0.0003333232235330000...",".00003032553355533000...",".00000325445544553333...","..0033324005500453355...","..3333220445544052355...",".55323220442244052355...",".55333322225522223355...",".55322322555655553555...",".5553333225606553355....","..555663225646553555....",".236666632256553655.....","2236666663325536666.....","2233666666333366666.....","223336666623326666......","2223333666122166........",".233333666611666........","...2.3366666666.........","..2..333000000..........","....2.23000000.........."],["...0.......0.0.0........",".0..0..0...10101........","..0.00.033.12111422.....",".0.000003334444432330...","..0000003353223533030...","00000000355533550330.0..","....003355445544503000..",".....353540055004500000.",".....553504455440000000.",".....553504422440230003.",".....153225555552230035.","......535555655553033155","...2..535556065555323555","..2...55355646555533555.",".322..55355646555335553.","..32226663560655366553..","..32266666356553666633..","...336666663333666663...",".....3666666226666633...","..2..2366662332663332...","...22236666122166332....",".....323666611663322....",".....22330000003332.....","....22.230000003........"],["..0.0...................","0.0.0.0...0.0.0.........",".0.00.0...10101.....0...","..0000..331211222..00.0.","..0000.03344444322.00.00","...0000335322323333000.0","...00033555335523030000.","...33335544554452300000.","...5533540055004233300..","...5532504455440223333..","...55325044224402232355.","...55332222552222333355.","...55535555655522322355.","....5533556065223333555.","....555355646522366555..",".....556355652236666632.",".....6666355233666666322",".....6666633336666663322","......666623326666633322","........6612216663333222","........666116666333332.",".........6666666633.2...","..........000000333..2..","..........00000032.2...."],["........0.0.0.......0...","........10101...0..0..0.",".....22411121.330.00.0..","...033234444433300000.0.","...0303353223533000000..","..0.03305533555300000000","..000305445544553300....",".000005400550045353.....",".000000044554405355.....",".300032044224405355.....",".530032255555522351.....","551330355556555535......","555323555560655535..2...",".55533555564655355...2..",".35553355564655355..223.","..35566355606536662223..","..33666635565366666223..","...366666333366666633...","...3366666226666663.....","...2333662332666632..2..","....23366122166663222...","....223366116666323.....",".....23330000003322.....","........300000032.22...."]],"k":1,"fps":5,"seq":null},
+ sonic:{"pal":["2b4e95","2789cd","1b2447","fca570","b05b2c","42bfe8","eee6ea","323232","595757","452a1b","612721","807b7a","a69e9a","b9451d"],"f":[["..................0...........","........0000000....0..........","....00000001110000.00.2.......","..2222000002211110000222......","....22222022321111110022......",".......22224332151111002......","........2024333056511100......",".......00024411555551100......",".....0000000115111151110......","...0000000011115665151100.....","..00000000011156666511102.....",".002222000001156666711062.....","2222222220001156666701762.....",".....22222000056666700762.....",".......222200006666866860.....","......002222004336663366......","....0002222204339333337778....","...00222222204333933334a......","...0222222222043333333a.......","..0222222222222444444a........",".......2222222220aaa..........",".........22333304334a.........","........2334440433334.........",".......23442220433334.........",".......2342222044334a.........","......22466b6b00444a78........","......22a6b6666000028bb.......","......222b8bbbb027278bb.......","......2...bbbbb0.22778........","..........7bbb1..02...........",".............01..02...........","............01...02...........","............01...02...........","..........bc666.8bbb..........","..........bbbcc.888bb.........",".........9abbaa6b88ba.........",".........9aaac6bdd998bb.......","........9aaabcdddddd999aaa....","........9aaabaddddddddd99aaaa.","........88888bbbbbbbbbb777888."],["..............................","..............................","......000000....0.............","....00111111000..0.2..........","...022244111111000022.........","..2222233411511111002.........",".....2233341165111100.........","......233331555511110.........","......044111111511110.........","....00000156665151550.........","..00000000666665156650........",".000000005666665056660........","0022200005667666576660........","2222222005667666676662........","....222205667666676662........",".....22220668666686662........","....00222266666666662.........","...002222433666337784.........","...02222243333333444..........","..02222222443399334a..........","..022222222244444aa...........","..2...333244aaaaa.............","...333444a43344aa4............",".3344422a333334.4a4...........",".a44788243333344aa............","..aa4a67a43334.8a.............",".bb8aa6274444288b.............","c88866b200022288b8b...........",".ccb887.01.722.88b............","....27..01..722...............","........01...72...............",".........01..722..............",".........00...722.............","........c666...722bb..........","........cccc..78888b..........",".......9ac666..788bbba........","......9a6cdddda999aaabbb......","......9bcddddddda99aabbaaaa...","......9bddddddddd99988aaaaaaaa","......88bbbbbbbbbb777778888888"],["..............................","..............................","......000000....0.............","....00111111000..0.2..........","...022244111111000022.........","..2222233411511111002.........",".....2233341151111100.........","......233331555111110.........","......044111155111110.........","....00000100015111110.........","..00000000566015111510........",".000000005666601110650........","0022200005667660110660........","2222222005667666006662........","....222205667666676662........",".....22220668666686662........","....00222266666666662.........","...002222433666337784.........","...02222243333333444..........","..02222222443339934a..........","..022222222244444aa...........","..2...333244aaaaa.............","...333444a43344aa4............",".3344422a333334.4a4...........",".a44788243333344aa............","..aa4a67a43334.8a.............",".bb8aa6274444288b.............","c88866b200022288b8b...........",".ccb887.01.722.88b............","....27..01..722...............","........01...72...............",".........01..722..............",".........00...722.............","........c666...722bb..........","........cccc..78888b..........",".......9ac666..788bbba........","......9a6cdddda999aaabbb......","......9bcddddddda99aabbaaaa...","......9bddddddddd99988aaaaaaaa","......88bbbbbbbbbb777778888888"],["..............................","..............................","......000000....0.............","....00111111000..0.2..........","...022244111111000022.........","..2222233411511111002.........",".....2233341151111100.........","......233331555111110.........","......044111155111110.........","....00000100015111110.........","..00000000566015111510........",".000000005666601110650........","0022200005667660110660........","2222222005667666006662........","....222205667666676662........",".....22220668666686662........","....00222266666666662.........","...002222433666337784.........","...02222243333333444..........","..02222222443339934a..........","..022222222244444aa...........","..2...333244aaaaa.............","...333444a43344aa4............",".3344422a333334.4a4...........",".a44788243333344aa............","..aa4a67a43334.8a.............",".bb8aa6274444288b.............","c88866b200022288b8b...........",".ccb887.01.722.88b............","....27..01..722...............","........01...72...............",".........01..722..............",".........00...722bb...........","........c666..77b8bb..........","........cccc..788baaabbaaaaaaa",".......9ac666..78aaaabbaaaa88.","......9a6cdddda999aaab8a888...","......9bcddddddda99aa788......","......9bddddddddd9977.........","......88bbbbbbbbbb7..........."]],"k":1,"fps":4,"seq":null},
+ sonicball:{"pal":["0f47c0","177aff","102676","a0a0c0","ad6844","c0c0e0","e0e0e0","e8af79","606080","202020","e00000","800000","fcb037","dc7605"],"f":[["............001111100..........","..........0011111111110........","........00000002220011110......",".......2222220011111000110.....","......222220111111111100110....","........00111111111111110110...",".......0111111111111311111142..","......01111102220011151111642..",".....011110222222200111114742..",".....011022011111111111122442..","....0110201111111111111100002..","....0102011111111111110880501..","....0220111100000011125532050..","....22.0100000000000056663030..",".......0000222222220066663010..","......0002222222246756666911...","......0222222222477776663110...","......222222440247977569200....","......222224742028553744.......",".....2222224770565865374.......",".....20222224777468665799......",".....02222222444463365.998.....",".....22222222283538353.aaaaa8..",".....2..22222835828338aaa7ab8..","........22228363538888aaaab39..","......0..02288338baa553abb39...",".......00222b888bbbccc3b339....","...........bbbbbbbbdcd8899.....","...........8bbbbbbbb8899.......","...........98888888899.........","............99999999..........."],["...............................","...............................",".................2000..........",".......22022.....221100........",".....0..22022200..201110..2....","....0...22222220000201110.22...","....0.22222222200110201110220..","....2022222222220011021110220..","....22222222222200111201112200.",".98922222224422220611661110200.","9899988222477422200166661112010","9899888824774422200166661110010","989b883884702022200116611110011","98bb888334750222200111221111211","98bbb83854462442200111201111211","98bbbb8236658774200111201111211","989bbb8883885976201111011111011","989ddb8333665477001111011111010",".98dc38356653443001111113110110",".98dd3883553435555211115111011.","..9888bb..44455556501111110010.","..98bbbbb99449555658111111011..","...98baab99..2855538021110110..","...989aaa8...209882002411110...","....98bab....20022010476110....",".....9899.....200110044440.....","......988.......220022222......","...............................","...............................","...............................","..............................."],["............99999999...........","..........99883355389..........","........9988bbaaaabb8..........","......9988dcdbbbaaaab..........",".....988b3cccbbb888b22200......","....98bba355bbb83388220..0.....","...98baaaa88883531381122.......","...8bbbaaa83382816116612..2....","...8bbbbb.35383531166661222....","......899.56336444166661220....",".......99756686477716612202....","........4735685650771122222....","........447355820247422222.....",".....002965779742044222222.....","....2013666777742222222220.....","....0096666576422222222000.....","...2023666600222222220000......","...2123666500000000000010.22...","...2122355211100000011110220...","...0212880111111111111102010...","...2222211111111111111020112...","...244220111111111110220112....","...244400011002222222011102....","...24700000011002220111102.....","...2400000000011111111002......","....20020000000000000022.......",".....200220000000000222222.....","......2002220000022222222......",".......20000222222222222.......",".........2000000000022.........","...........220000022..........."],["...............................","...............................","...............................","......222221000.......839......",".....044440053110.....ab59.....","....01167405000110....aab59....","...011114200233910...8a7ab59...","..0110111208366632..99aaab39...","..11011111185666694499aaaab39..",".01001111110566666477..aa3389..",".0101115111125666573553885cd39.","20101131111110057735665385cc89.","2001111101111007775663338acdb89","0021111101111026795883888abbb39","0020111021110024778566323bbbb39","00200110211100224426445858bbb39","002000122111002222057435338bb89","002200022111002220207483638bb89","202200022011002224477428888bb89","20220002200022222477422288bbb89",".22220002200022222442222222b89.",".22220002200022222222222222....","..2222000220022222222222222....","..22220002220022222222222.2....","...22.20002222222222222...2....","....2..200022..22222222..2.....","........220022.....22222.......","..........2222.................","...............................","...............................","..............................."]],"k":1,"fps":14,"seq":null},
+ charizard:{"pal":["603000","f87838","000000","904020","c85828","284858","408080","d8d8f8","a0a0a0","d8a830","f0d070"],"f":[["..........0......0..........",".........010....010.........",".........210....012.........",".........2103333012.........","..000.00.2110110112.00.000..",".0444040.2413113142.0404440.","04555340.0414114140.04355540","05666630.0311111130.03666650","..566633231111111132336665..","...5655324711111174235565...","...5555321761111671235555...","...5555521154114511255555...",".....555301111111103555.....",".......55241111114255.......","........042141141240........","........014084480410........",".......21409022090412.......",".......2409a9999a90422......","......24039aaaaaa93042......","......244499aaaa994432......","......234429999992442.......",".......23332999923332.......",".......2838200000222........","........222................."],["..........0......0..........",".........010....010.........",".........210....012.........",".........2103333012.........",".........2110110112.........",".........2413113142.........","......00.0414114140.00......","....0040.0311111130.0400....","...0434023111111113204340...","..046630247111111742036640..",".04666532176111167123566640.",".04665532115411451123556640.","0436555530111111110355556340","0455555552411111142555555540","00...555242141141242555...00","........014084480410........",".......21409022090412.......","......22409a9999a9042.......","......24039aaaaaa93042......","......234499aaaa994442......",".......244299999924432......",".......23332999923332.......","........2220000028382.......",".................222........"]],"k":1,"fps":3,"seq":null},
+ pikachu:{"pal":["000000","303030","f8d050","705038","c8a040","987038","e8e8f8","c85838","903818"],"f":[["000..........000","0110........0110","01120......02110",".02220333302220.",".04225422452240.","..042222222220..","...1422222241...","..022222222220..","11022622226220..","15072022220270..","1558722552278...","1551014444101...",".1534311113433..","..304234432403..","..340044440043..","...3444444440...","...054111100....","....00.........."],["000..........000","0110........0110","01120......02110",".02220333302220.",".04225422452240.","..042222222220..","...1422222241...","..022222222220..","11022622226220..","15072022220270..","1558722552278...","1551014444101...",".1534311113433..","..304234432403..","..340044440043..","...0444444443...","....001111450...","..........00...."]],"k":1,"fps":3,"seq":null},
+ sans:{"pal":["000000","ffffff","4782c9","bdc0c9"],"f":[["..........000000000.......","........0011111111100.....",".......011111111111110....",".......011111111111110....","......01111111111111110...","......01100011111000110...","......01100011111000110...","......01100011011000110...","...0002011111000111110....","..002200101111111110100...",".0222201100000000000110...",".0222201110101010101110...","0022202001100000001100....","000020000001111111000000..","011100003300000000033020..","011110.003300010003302220.",".01100.020001101100022220.","..000.02222001110022000200","......02002011111020002220","......00022000000001100220","......00000000000011110220",".....000000000000011110200",".....0000000.....00110000.",".......00000.....00000....",".....00011110...01111000..",".....01111100...00111110..","......00000.......00000..."],[".......000000000..........",".....0011111111100........","....011111111111110.......","....011111111111110.......","...01111111111111110......","...01100011111000110......","...01100011111000110......","...01100011011000110......","....0111110001111102000...","...001011111111101002200..","...0110000000000011022220.","...0111010101010111022220.","....0011000000011002022200","..000000111111100000020000","..020330000000003300001110",".022203300010003300.011110",".022220001101100020.00110.","00200022001110022220.000..","02220002011111020020......","02200110000000022000......","02201111000000000000......","002011110000000000000.....",".00001100.....0000000.....","....00000.....00000.......","..00011110...01111000.....","..01111100...00111110.....","...00000.......00000......"]],"k":1,"fps":3,"seq":null},
+ snorlax:{"pal":["283030","000000","508090","406878","f8e0a8","284848","d8c078","404040","886848","b89050","c0c0c8","e8e8f8","a0a0b8"],"f":[["........01.......10........",".......0231000001320.......",".......0223133313220.......",".......0322222222230.......",".......0322222222230.......","......033242222242330......","......132444222444231......","......134444424444431......","...0001344444444444310.....",".00333516178444871615300...","0222333596444444469533320..","0a222333396b666b6933332220.",".0a233533389999983333322220","..11053336644444663313322a1","..1533336444444444633113a31","..055334444444444444335111.","..05553444444444444435550..","..05556444444444444465550..","...055664444444444466550...","...055666644444446666550...","...015966666666666669510...","....0589666666666669850....",".....01199666666699110.....",".....78811111111111887.....",".....1c9c87.....71111......","......1111................."],["........01.......10........",".......0231000001320.......",".......0223133313220.......",".......0322222222230.......",".......0322222222230.......","......033242222242330......","......132444222444231......","......134444424444431......",".....0134444444444431000...","...00351617844487161533300.","..0233359644444446953332220",".0222333396b666b693333222a0","022223333389999983335332a0.","1a22331336644444663335011..","13a3113364444444446333351..",".111533444444444444433550..","..05553444444444444435550..","..05556444444444444465550..","...055664444444444466550...","...055666644444446666550...","...015966666666666669510...","....0589666666666669850....",".....01199666666699110.....",".....78811111111111887.....","......11117.....78c9c1.....",".................1111......"]],"k":1,"fps":2,"seq":null},
+ link:{"pal":["000001","40a028","10f808","a07840","f8f800","107828","d0b088","704020","d8a850","f8e0b8","f8f8f8","3050f8","b8f8a0","781028","d82828"],"f":[["......011110......",".....01222210.....","....0122222210....","...012222222210...","...023444444320...","..05344444444350..","367784444483447763","799343444436343997",".7673844876938367.","..74784376999747..","..04303769670340..","..087ab7997ba780..","...009ba99ab900...","....0399999930....","...0c77666677c0...","..0cc05111150cc0..",".0ccc27222272ccc0.","099c0027447250c990","06900d024421000960",".00.0ed00000de000.",".....000..0dee0...","...........000...."]],"k":1,"fps":0,"seq":null}
 };
 const SDEF={chars:{},food:{},icons:{}};
 function regLegacy(type,tbl,isObj){for(const k in tbl)SDEF[type][k]={frames:[isObj?tbl[k].spr:tbl[k]],pal:ROLE_T,ol:true,fps:0,seq:null,k:1};}
@@ -728,7 +848,8 @@ regLegacy('chars',CHARS,true);regLegacy('food',FOOD);regLegacy('icons',ICONS);
 function regPix(type,kind,name){
   const p=PIX[name],pal={};
   p.pal.forEach((h,i)=>{pal[PIXCH[i]]=[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];});
-  SDEF[type][kind]={frames:p.f,pal,ol:false,fps:p.fps||0,seq:p.seq||null,k:p.k||1};
+  SDEF[type][kind]={frames:p.f,pal,ol:false,fps:p.fps||0,seq:p.seq||null,k:p.k||1,
+    big:Math.max(p.f[0].length,p.f[0][0].length)>=24};   /* big sprites always spawn at 1x so they stay balanced */
 }
 regPix('chars','plumber','mario');
 regPix('chars','luigi','luigi');
@@ -751,9 +872,21 @@ regPix('icons','flame','flame');
 regPix('icons','evilflame','evilflame');
 regPix('icons','flower','flower');
 regPix('icons','pokeball','pokeball');
+/* v16: third sprite pack -> fun bodies (same pool as the other characters) */
+regPix('chars','mario','mario');regPix('chars','peach','peach');
+regPix('chars','sonic','sonic');regPix('chars','sonicball','sonicball');
+regPix('chars','charizard','charizard');regPix('chars','pikachu','pikachu');
+regPix('chars','sans','sans');regPix('chars','snorlax','snorlax');regPix('chars','link','link');
+Object.assign(CHARSPEC,{mario:'HOMINID PLUMBER (EXUBERANT)',peach:'CROWNED HOMINID / ROYAL',
+  sonic:'SUPERSONIC INSECTIVORE',sonicball:'VELOCITY SPHEROID',charizard:'WINGED PYRO-SAURIAN',
+  pikachu:'ELECTRIC FIELD RODENT',sans:'SKELETAL COMEDIAN',snorlax:'DORMANT MEGAFAUNA',link:'HYLIAN WAYFARER'});
 Object.assign(CHARSPEC,{luigi:'HOMINID PLUMBER (VERDANT)',goomba:'FUNGOID WALKER',toad:'SPORE-CAP ATTENDANT',
   piranha:'CARNIVOROUS BULB',boo:'SHY SPECTER'});
 Object.assign(FOODSPEC,{soda:'ALUMINIUM FIZZ CAN',strawberry:'ACHENE-BEARING BERRY',watermelon:'STRIPED MELON WEDGE'});
+function charScale(kind,R){
+  const D=SDEF.chars[kind],q=(R()*2)|0;            /* always consume the roll so seeds stay stable */
+  return(D.big?1:((kind==='invader'?2:1)+q))*D.k;
+}
 function sprFields(type,kind){
   const d=SDEF[type][kind],cols={},tcols={};
   for(const ch of new Set(d.frames.flat().join('')))if(ch!=='.'&&d.pal[ch]){
@@ -836,7 +969,8 @@ function warm(){
   genBudget=0;
 }
 function eachChunk(L,cb){
-  const z=zoom,camX=cam.x*L.p,camY=cam.y*L.p,r=chunkRange(L);
+  const z=zoom,r=chunkRange(L),sn=S.stream?(v=>Math.round(v*z)/z):(v=>v);
+  const camX=sn((S.stream?rawCx:cam.x)*L.p),camY=sn((S.stream?rawCy:cam.y)*L.p);
   for(let cy=r.y0;cy<=r.y1;cy++)for(let cx=r.x0;cx<=r.x1;cx++){
     const c=getChunk(L,cx,cy);
     if(c){
@@ -990,21 +1124,22 @@ function genL2(cx,cy){
       items.push({t:'binary',x:x(),y:y(),orb:9+R()*10,hitR:26,w:.15+R()*.35,ph:R()*TAU,
         s1,s2,rs:(R()*1e9)|0,name:s1.name+' + '+s2.name});
     }else{
-      const s=mk();s.t='sun';s.x=x();s.y=y();items.push(s);
+      const s=mk();s.t='sun';s.x=x();s.y=y();if(ON.suns)items.push(s);
     }
   }
   /* planets (incl. earths & ocean worlds) */
   const nPla=poisson(R,1.15*S.planets);
   for(let i=0;i<nPla;i++){
-    if(!ON.planets&&!ON.gas)continue;
+    if(!ON.planets&&!ON.gas&&!ON.earth&&!ON.ocean&&!ON.ringed&&!ON.moons)continue;
     const kindPool=['rocky','rocky','rocky','gas','gas','ice','lava','terra','terra'];
     if(ON.earth)kindPool.push('earth','earth');
     if(ON.ocean)kindPool.push('ocean','ocean','ocean');
     let kind=pick(R,kindPool);
-    if(!ON.planets&&kind!=='gas')continue;
     if(!ON.gas&&kind==='gas')kind='rocky';
     if(!ON.earth&&kind==='earth')kind='terra';
     if(!ON.ocean&&kind==='ocean')kind='terra';
+    const baseOn=kind==='gas'?ON.gas:kind==='earth'?ON.earth:kind==='ocean'?ON.ocean:ON.planets;
+    if(!baseOn&&!ON.ringed&&!ON.moons)continue;
     const r=kind==='gas'?6+R()*8:2.5+R()*5.5;
     const pf=R()<.42?fam:-1;
     const cols={};
@@ -1059,6 +1194,7 @@ function genL2(cx,cy){
         r:.8+R()*1.4,ci:famCol(R,pf,2)}));
     }
     o.atmo=R()<.5;
+    if(!baseOn&&!o.ring&&!(o.moons&&o.moons.length))continue;   /* host of a ring/moon only */
     items.push(o);
   }
   /* shattered worlds */
@@ -1147,8 +1283,10 @@ function genL2(cx,cy){
   /* fun bodies (characters) */
   if(ON.chars&&R()<.03*S.events){
     const kind=pick(R,Object.keys(SDEF.chars));
-    items.push({t:'char',kind,x:x(),y:y(),hitR:14,ph:R()*TAU,rs:(R()*1e9)|0,
-      ...sprFields('chars',kind),scale:((kind==='invader'?2:1)+((R()*2)|0))*SDEF.chars[kind].k});
+    const it={t:'char',kind,x:x(),y:y(),hitR:14,ph:R()*TAU,rs:(R()*1e9)|0,
+      ...sprFields('chars',kind),scale:charScale(kind,R)};
+    it.hitR=Math.max(14,Math.round(Math.max(it.frames[0].length,it.frames[0][0].length)*it.scale/2)+3);
+    items.push(it);
   }
   /* space snacks */
   if(ON.food&&R()<.035*S.events){
@@ -1265,7 +1403,7 @@ const GEN={0x51:genL0,0xB2:genL1,0xC3:genL2};
 function circ(x,y,r){lctx.beginPath();lctx.arc(x,y,r,0,TAU);lctx.fill();}
 
 function drawSun(o,sx,sy,s){
-  const r=Math.max(1.6,o.r*s*(1+.05*Math.sin(wt*o.sp+o.ph))),g=S.glow;
+  const r=Math.max(1,o.r*s*(1+.05*Math.sin(wt*o.sp+o.ph))),g=S.glow;
   lctx.fillStyle=CS(o.c1);
   if(g>0){
     lctx.globalAlpha=.05*g;circ(sx,sy,r*2.7);
@@ -1300,12 +1438,35 @@ function drawRingHalf(sx,sy,r,o,back){
   lctx.restore();lctx.globalAlpha=1;
 }
 
+/* largest distance from the planet centre that anything attached to it (ring, moons) is drawn, in world units */
+function planetExt(o){
+  if(o._ext!==undefined)return o._ext;
+  let e=o.r*1.3;
+  if(o.ring&&o.rings&&o.rings.length)e=Math.max(e,o.r*o.ringRx*Math.max(...o.rings.map(g=>g.d))*1.08+3);
+  if(o.moons&&o.moons.length)e=Math.max(e,...o.moons.map(q=>q.d*o.r+q.r+2));
+  return o._ext=e;
+}
+/* furthest drawn point of a nebula / dark cloud from its centre, world units */
+function blobExt(it){
+  if(it._ext!==undefined)return it._ext;
+  let e=(it.r||0)*1.4;
+  if(it.blobs)for(const b of it.blobs)e=Math.max(e,Math.hypot(b.dx,b.dy)+b.r);
+  return it._ext=e;
+}
+const CULLX={pulsar:36,storm:38,rift:64,shattered:42,battle:36,station:24,probe:18,jelly:28,sat:30,worm:40,mega:44,lone:14,char:34,food:30,icon:38};
 function drawPlanet(o,sx,sy,s,sunPts){
-  const r=Math.max(2,o.r*s),c=o.cols;
-  if(r<2.2){
+  const r=Math.max(1.2,o.r*s),c=o.cols;
+  if(r<2.2){                                   /* tiny: simple disc, but still proportional, still ringed / mooned */
+    if(o.ring)drawRingHalf(sx,sy,r,o,true);
     lctx.globalAlpha=1;
     lctx.fillStyle=CS(c.base!==undefined?c.base:(c.bands?c.bands[0]:P.lo[0]));
-    lctx.fillRect(sx|0,sy|0,2,2);return;
+    circ(sx,sy,r);
+    if(o.ring)drawRingHalf(sx,sy,r,o,false);
+    if(o.moons)for(const m of o.moons){
+      const a=wt*m.sp+m.ph;
+      if(Math.sin(a)>-.55){lctx.fillStyle=CS(m.ci);circ(sx+Math.cos(a)*m.d*r,sy+Math.sin(a)*m.d*r*.38,Math.max(.7,m.r*s));}
+    }
+    return;
   }
   let sd=o.dir;
   if(sunPts.length){
@@ -1417,11 +1578,11 @@ function drawPlanet(o,sx,sy,s,sunPts){
 }
 
 function drawBhole(o,sx,sy,s){
-  const r=Math.max(3,o.r*s);
+  const r=Math.max(1.5,o.r*s);
   const hotI=P.hot;
   const half=back=>{
     lctx.save();lctx.beginPath();
-    lctx.rect(sx-2*r,back?-2*r:0,4*r,2*r);lctx.clip();
+    lctx.rect(sx-2*r,back?sy-2*r:sy,4*r,2*r);lctx.clip();
     lctx.strokeStyle=CS(P.hi[0]);lctx.globalAlpha=.22;lctx.lineWidth=1;
     lctx.beginPath();lctx.ellipse(sx,sy,r*1.15,r*.36,0,0,TAU);lctx.stroke();
     for(const p of o.pts){
@@ -1429,7 +1590,7 @@ function drawBhole(o,sx,sy,s){
       const px=sx+Math.cos(a)*rad,py=sy+Math.sin(a)*rad*.32;
       const ci=rad<r*.7?hotI[hotI.length-1]:(rad<r*.95?hotI[Math.min(1,hotI.length-1)]:P.hi[0]);
       lctx.fillStyle=CS(ci);lctx.globalAlpha=.85;
-      const sz=s>1?2:1;lctx.fillRect(px|0,py|0,sz,sz);
+      const sz=Math.max(1,Math.round(s));lctx.fillRect(px|0,py|0,sz,sz);
     }
     lctx.restore();lctx.globalAlpha=1;
   };
@@ -1466,7 +1627,7 @@ function drawPulsar(o,sx,sy,s){
 }
 
 function drawStation(o,sx,sy,s){
-  const r=Math.max(4,o.r*s);
+  const r=Math.max(2,o.r*s);
   lctx.save();lctx.translate(sx,sy);lctx.rotate(wt*.15);
   lctx.strokeStyle=CS(P.hi[0]);lctx.lineWidth=Math.max(1,r*.14);
   lctx.beginPath();lctx.arc(0,0,r,0,TAU);lctx.stroke();
@@ -1485,7 +1646,7 @@ function drawStation(o,sx,sy,s){
 }
 
 function drawBattle(o,sx,sy,s){
-  const r=Math.max(5,o.r*s);
+  const r=Math.max(2.5,o.r*s);
   lctx.fillStyle=CS(o.c1);circ(sx,sy,r);
   lctx.save();lctx.beginPath();lctx.arc(sx,sy,r,0,TAU);lctx.clip();
   lctx.fillStyle=CS(o.c2);lctx.globalAlpha=.4;
@@ -1509,7 +1670,7 @@ function drawBattle(o,sx,sy,s){
 }
 
 function drawShattered(o,sx,sy,s){
-  const r=Math.max(3,o.r*s);
+  const r=Math.max(1.5,o.r*s);
   lctx.fillStyle=CS(o.cBase);circ(sx,sy,r);
   lctx.fillStyle=P.str[0];lctx.globalAlpha=.4;circ(sx+r*.4,sy+r*.4,r*.9);
   lctx.globalAlpha=1;
@@ -1537,7 +1698,7 @@ function drawShattered(o,sx,sy,s){
 }
 
 function drawMega(o,sx,sy,s){
-  const r=Math.max(10,o.r*s);
+  const r=Math.max(5,o.r*s);
   lctx.save();lctx.translate(sx,sy);lctx.rotate(wt*.05+o.ph);
   lctx.strokeStyle=CS(o.cDim);lctx.lineWidth=Math.max(1,r*.06);
   lctx.globalAlpha=.7;
@@ -1563,7 +1724,7 @@ function drawMega(o,sx,sy,s){
 }
 
 function drawRing(o,sx,sy,s){
-  const R=Math.max(20,o.R*s);
+  const R=Math.max(10,o.R*s);
   if(o.kind==='ring'){
     lctx.save();lctx.translate(sx,sy);lctx.rotate(o.tilt);
     lctx.strokeStyle=CS(o.cGlow);lctx.globalAlpha=.18*(S.glow*.75+.25);
@@ -1598,7 +1759,7 @@ function drawRing(o,sx,sy,s){
 }
 
 function drawDyson(o,sx,sy,s){
-  const R=Math.max(8,o.r*s),w=o.rsp;
+  const R=Math.max(4,o.r*s),w=o.rsp;
   const half=front=>{
     for(const p of o.panels){
       const a=p.a+wt*w,yy=Math.sin(a);
@@ -1636,7 +1797,7 @@ function drawRift(o,sx,sy,s){
 }
 
 function drawProbe(o,sx,sy,s){
-  const sc=Math.max(1,s*.9);
+  const sc=Math.max(.5,s);
   const bob=Math.sin(wt*.8+o.ph)*1.5;
   const x=sx,y=sy+bob;
   lctx.strokeStyle=CS(o.cBody);lctx.lineWidth=1;
@@ -1652,7 +1813,7 @@ function drawProbe(o,sx,sy,s){
 }
 
 function drawStorm(o,sx,sy,s){
-  const R=Math.max(6,o.R*s);
+  const R=Math.max(3,o.R*s);
   lctx.fillStyle=CS(o.cGlow);
   lctx.globalAlpha=.08*(S.glow*.75+.25);circ(sx,sy,R*1.35);
   lctx.globalAlpha=1;
@@ -1674,9 +1835,9 @@ function drawStorm(o,sx,sy,s){
 }
 
 function drawSatLegacy(o,sx,sy,s){
-  const sc=Math.max(1,Math.round(Math.max(1,s*1.2)));
+  const sc=Math.max(s,.25);
   lctx.save();lctx.translate(sx,sy);lctx.rotate(Math.sin(wt*.12+o.ph)*.2);
-  drawSpriteIdx(SAT_SPR,0,0,sc,{P:o.cPan,B:o.cBody},0);
+  drawSpriteScaled(SAT_SPR,0,0,sc,{P:o.cPan,B:o.cBody},0);
   lctx.strokeStyle=CS(o.cBody);lctx.lineWidth=1;
   lctx.beginPath();lctx.moveTo(0,-1.5*sc);lctx.lineTo(0,-5*sc);lctx.stroke();
   if(Math.sin(rt*3+o.ph)>0){
@@ -1687,6 +1848,27 @@ function drawSatLegacy(o,sx,sy,s){
 }
 
 /* ---- pixel characters / snacks / generic sprite draw ---- */
+const SPRC=new WeakMap();
+function idxCanvas(spr,cols){
+  let m=SPRC.get(spr);if(!m){m=new Map();SPRC.set(spr,m);}
+  let key=P.i+'|';for(const k in cols)key+=k+cols[k]+',';
+  let c=m.get(key);if(c)return c;
+  if(m.size>40)m.clear();
+  const w=spr[0].length,h=spr.length;
+  c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');
+  for(let r=0;r<h;r++)for(let q=0;q<spr[r].length;q++){
+    const ch=spr[r][q];if(ch==='.')continue;
+    const ci=cols[ch];if(ci===undefined)continue;
+    g.fillStyle=CS(ci);g.fillRect(q,r,1,1);
+  }
+  m.set(key,c);return c;
+}
+function drawSpriteScaled(spr,sx,sy,sc,cols,bob){
+  const c=idxCanvas(spr,cols),w=Math.max(1,Math.round(c.width*sc)),h=Math.max(1,Math.round(c.height*sc));
+  lctx.imageSmoothingEnabled=false;
+  lctx.drawImage(c,Math.round(sx-w/2),Math.round(sy-h/2+(bob||0)),w,h);
+}
 function drawSpriteIdx(spr,sx,sy,sc,cols,bob,tcols,ol){
   const w=spr[0].length,h=spr.length;
   const ox=Math.round(sx-w*sc/2),oy=Math.round(sy-h*sc/2+(bob||0));
@@ -1800,7 +1982,7 @@ let shipTimer=1.2,cometTimer=3,ufoTimer=12,astroTimer=20,novaTimer=20;
 function viewRect(){const z=zoom;return{x0:cam.x-lw/2/z,y0:cam.y-lh/2/z,x1:cam.x+lw/2/z,y1:cam.y+lh/2/z};}
 const SIPOOL=[0,1,2,2,3,4,5,6,7,7,0,1,2,8,9,10,11,11,12,13,14,15,15,16,17,18,19,20,20];
 function spawnComet(){
-  const vr=viewRect(),M=120;
+  const vr=viewRect(),M=Math.min(450,120/Math.min(1,zoom));
   const side=(Math.random()*2)|0;
   const x=side?vr.x1+M:vr.x0-M,y=vr.y0+Math.random()*(vr.y1-vr.y0);
   const tx=side?vr.x0-M*.5:vr.x1+M*.5,ty=vr.y0+Math.random()*(vr.y1-vr.y0);
@@ -1809,7 +1991,7 @@ function spawnComet(){
     ci:pick(Math.random,P.hot),rs:(Math.random()*1e9)|0});
 }
 function spawnUfo(){
-  const vr=viewRect(),M=60;
+  const vr=viewRect(),M=Math.min(450,60/Math.min(1,zoom));
   const side=Math.random()<.5;
   const x=side?vr.x0-M:vr.x1+M;
   const y=vr.y0+Math.random()*(vr.y1-vr.y0);
@@ -1818,7 +2000,7 @@ function spawnUfo(){
     ph:Math.random()*TAU,rs:(Math.random()*1e9)|0,img:Math.random()<.65?pick(Math.random,['s389','s400']):null});
 }
 function spawnAstro(){
-  const vr=viewRect(),M=50;
+  const vr=viewRect(),M=Math.min(450,50/Math.min(1,zoom));
   const side=(Math.random()*4)|0;
   let x,y;
   if(side===0){x=vr.x0-M;y=vr.y0+Math.random()*(vr.y1-vr.y0);}
@@ -1866,7 +2048,7 @@ function updateEntities(dt){
     if(m.t>m.life)meteors.splice(i,1);}
 }
 function drawUfo(u,sx,sy){
-  const bob=Math.sin(wt*1.4+u.ph)*1.5;
+  const sc=Math.max(zoom,.25),bob=Math.sin(wt*1.4+u.ph)*1.5*sc;
   const y=sy+bob;
   const beamOn=Math.sin(rt*.7+u.ph)>.2;
   if(beamOn){
@@ -1874,46 +2056,50 @@ function drawUfo(u,sx,sy){
     lctx.fillStyle=CS(nearT(255,225,110));
     lctx.globalAlpha=.14+.2*fl;
     lctx.beginPath();
-    lctx.moveTo(sx-1.5,y+3);lctx.lineTo(sx+1.5,y+3);
-    lctx.lineTo(sx+5,y+16);lctx.lineTo(sx-5,y+16);
+    lctx.moveTo(sx-1.5*sc,y+3*sc);lctx.lineTo(sx+1.5*sc,y+3*sc);
+    lctx.lineTo(sx+5*sc,y+16*sc);lctx.lineTo(sx-5*sc,y+16*sc);
     lctx.closePath();lctx.fill();
     lctx.globalAlpha=.7*fl;
-    lctx.fillRect((sx-1)|0,(y+14-((rt*8)%12))|0,2,2);
+    lctx.fillRect((sx-1)|0,(y+(14-((rt*8)%12))*sc)|0,2,2);
     lctx.globalAlpha=1;
   }
-  drawSpriteIdx(UFO_SPR,sx,y,1,
+  drawSpriteScaled(UFO_SPR,sx,y,sc,
     {L:P.ROLE.L,W:P.ROLE.W,G:nearT(150,155,165),R:P.ROLE.R},0);
 }
 function drawAstro(a,sx,sy){
   lctx.save();lctx.translate(sx,sy);lctx.rotate(a.rot);
-  drawSpriteIdx(AST_SPR,0,0,1,{L:P.ROLE.L,W:P.ROLE.W,R:P.ROLE.R,B:P.ROLE.B},0);
+  drawSpriteScaled(AST_SPR,0,0,Math.max(zoom,.25),{L:P.ROLE.L,W:P.ROLE.W,R:P.ROLE.R,B:P.ROLE.B},0);
   lctx.restore();
 }
+/* stream mode: engine flicker steps at 8 Hz from a hash instead of Math.random() every frame */
+function fl(k){if(!S.stream)return Math.random();const v=Math.sin(k*12.9898+((wt*8)|0)*78.233)*43758.5453;return v-Math.floor(v);}
+const HSTEP=Math.PI/24;
 function drawEntities(){
   const z=zoom,cx0=lw/2,cy0=lh/2;
-  drawNovas(z,cx0,cy0);
-  for(const c of comets){
+  if(ON.nova)drawNovas(z,cx0,cy0);
+  for(const c of (ON.comet?comets:NOARR)){
     const sx=(c.x-cam.x)*z+cx0,sy=(c.y-cam.y)*z+cy0;
-    if(sx<-70||sy<-70||sx>lw+70||sy>lh+70)continue;
+    const cm=70+c.len*z;
+    if(sx<-cm||sy<-cm||sx>lw+cm||sy>lh+cm)continue;
     const vl=Math.hypot(c.vx,c.vy)||1,nx=-c.vx/vl,ny=-c.vy/vl;
     for(let k=0;k<16;k++){
-      const tt=k/16,d=3+tt*c.len*z;
-      const wob=Math.sin(tt*6+wt*2+(c.rs%10))*tt*3;
-      const sz=Math.max(1,((1-tt)*2.2*z)|0);
+      const tt=k/16,d=(3+tt*c.len)*z;
+      const wob=Math.sin(tt*6+wt*2+(c.rs%10))*tt*3*z;
+      const sz=Math.max(1,Math.round((1-tt)*2.2*z));
       lctx.globalAlpha=(1-tt)*.5;
       lctx.fillStyle=CS(tt<.35?P.hot[P.hot.length-1]:c.ci);
       lctx.fillRect((sx+nx*d-ny*wob)|0,(sy+ny*d+nx*wob)|0,sz,sz);
     }
-    lctx.globalAlpha=.3;circ(sx,sy,4*z+2);
+    lctx.globalAlpha=.3;circ(sx,sy,Math.max(1.5,4*z));
     lctx.globalAlpha=1;lctx.fillStyle=CS(P.hot[P.hot.length-1]);
-    lctx.fillRect((sx|0)-1,(sy|0)-1,2,2);
+    {const hs=Math.max(1,Math.round(2*z));lctx.fillRect(Math.round(sx-hs/2),Math.round(sy-hs/2),hs,hs);}
   }
-  for(const u of ufos){
+  for(const u of (ON.ufo?ufos:NOARR)){
     const sx=(u.x-cam.x)*z+cx0,sy=(u.y-cam.y)*z+cy0;
     if(sx<-60||sy<-60||sx>lw+60||sy>lh+60)continue;
     (u.img?drawUfoImg:drawUfo)(u,sx,sy);
   }
-  for(const a of astro){
+  for(const a of (ON.astro?astro:NOARR)){
     const sx=(a.x-cam.x)*z+cx0,sy=(a.y-cam.y)*z+cy0;
     if(sx<-40||sy<-40||sx>lw+40||sy>lh+40)continue;
     drawAstro(a,sx,sy);
@@ -1922,7 +2108,7 @@ function drawEntities(){
   for(const sh of ships){
     const sx=(sh.x-cam.x)*z+cx0,sy=(sh.y-cam.y)*z+cy0,mg=60+(sh.hr||0)*z*1.4;
     if(sx<-mg||sy<-mg||sx>lw+mg||sy>lh+mg)continue;
-    const sc=Math.max(1,Math.round(z*1.25));
+    const sc=Math.max(z,.25);
     if(sh.warp){
       lctx.strokeStyle=CS(sh.cols.E);lctx.globalAlpha=.35;lctx.lineWidth=Math.max(1,sc);
       lctx.beginPath();lctx.moveTo(sx,sy);
@@ -1930,22 +2116,25 @@ function drawEntities(){
     }
     if(sh.si>=IMGSHIP0){drawImgShip(sh,sx,sy,sc);continue;}
     if(!sh.frames){sh.frames=[SPRITES[sh.si]];sh.eng=true;}
-    const cv2=sprCanvas(sh,0,sc,false),spr=sh.frames[0],w=spr[0].length,h=spr.length;
-    lctx.save();lctx.translate(Math.round(sx),Math.round(sy));lctx.rotate(sh.ang);
-    if(Math.cos(sh.ang)<0)lctx.scale(1,-1);        /* keep the hull's top side up when flying left */
+    const spr=sh.frames[0],w=spr[0].length,h=spr.length;
+    const sang=S.stream?Math.round(sh.ang/HSTEP)*HSTEP:sh.ang;     /* stream: heading in 7.5deg steps = stable sprite pixels */
+    lctx.save();lctx.translate(Math.round(sx),Math.round(sy));lctx.rotate(sang);
+    if(Math.cos(sang)<0)lctx.scale(1,-1);        /* keep the hull's top side up when flying left */
     lctx.imageSmoothingEnabled=false;
-    lctx.drawImage(cv2,-(cv2.width>>1),-(cv2.height>>1));
+    sprDraw(sh,0,sc,false);
     lctx.fillStyle=CS(sh.cols.E);
+    let ei=0;
     for(const e of ENG[sh.si]){
-      const len=sc*(1+Math.random()*2.5);
-      lctx.globalAlpha=.4+Math.random()*.5;
+      const r1=fl((sh.rs||0)*.013+ei),r2=fl((sh.rs||0)*.017+ei+.5);ei++;
+      const len=sc*(1+r1*2.5);
+      lctx.globalAlpha=.4+r2*.5;
       lctx.fillRect(Math.floor((e[0]-w/2)*sc-len),Math.floor((e[1]-h/2)*sc),len,Math.max(1,sc*.8));
     }
     lctx.restore();lctx.globalAlpha=1;
   }
 }
 function drawMeteorsFx(){
-  for(const m of meteors){
+  for(const m of (ON.meteor?meteors:NOARR)){
     const a=Math.sin(Math.PI*m.t/m.life);
     for(let k=0;k<6;k++){
       lctx.globalAlpha=a*(1-k/6)*.85;
@@ -1965,14 +2154,16 @@ function drawMeteorsFx(){
 
 /* ---------------- star list drawing ---------------- */
 function drawStars(stars,camX,camY){
-  const z=zoom,cx0=lw/2,cy0=lh/2;
+  const z=zoom,cx0=lw/2,cy0=lh/2,stm=S.stream,tw=stm?0:S.twinkle;
   let last=-1;
   for(const st of stars){
     const sx=((st.x-camX)*z+cx0)|0,sy=((st.y-camY)*z+cy0)|0;
     if(sx<-3||sy<-3||sx>lw+3||sy>lh+3)continue;
     let a=st.a;
-    if(S.twinkle>0&&st.tw){
-      a*=1+S.twinkle*Math.sin(wt*st.sp+st.ph)*.8;
+    if(stm){if(a<.35)continue;a=a*1.2>1?1:a*1.2;}      /* faint stars only become codec noise */
+    if(stm&&S.stw>0&&st.tw&&Math.sin(wt*st.sp*.35+st.ph)>.55)a*=1-.5*S.stw;
+    if(tw>0&&st.tw){
+      a*=1+tw*Math.sin(wt*st.sp+st.ph)*.8;
       if(a<=.05)continue;if(a>1)a=1;
     }
     if(st.ci!==last){lctx.fillStyle=CS(st.ci);last=st.ci;}
@@ -1989,7 +2180,15 @@ function drawStars(stars,camX,camY){
 
 /* ---------------- master draw ---------------- */
 let selected=null,sunPts=[];
+let rawCx=0,rawCy=0;
 function draw(){
+  if(!S.stream){drawScene();return;}
+  const ox=cam.x,oy=cam.y,z=zoom;
+  rawCx=ox;rawCy=oy;
+  cam.x=Math.round(ox*z)/z;cam.y=Math.round(oy*z)/z;
+  try{drawScene();}finally{cam.x=ox;cam.y=oy;}
+}
+function drawScene(){
   spriteQ.length=0;
   bodiesDrawn=0;
   lctx.globalAlpha=1;
@@ -2000,7 +2199,8 @@ function draw(){
   eachChunk(LAYERS[0],(c,camX,camY,z)=>{
     for(const it of c.items){
       const sx=(it.x-camX)*z+cx0,sy=(it.y-camY)*z+cy0;
-      if(sx<-120||sy<-120||sx>lw+120||sy>lh+120)continue;
+      const gm=Math.max(120,it.size*1.15*z+24);
+      if(sx<-gm||sy<-gm||sx>lw+gm||sy>lh+gm)continue;
       drawGalaxy(it,sx,sy,z);bodiesDrawn++;
     }
     drawStars(c.stars,camX,camY);
@@ -2016,13 +2216,15 @@ function draw(){
     lctx.globalAlpha=1;
     for(const it of c.items)if(it.t==='neb'){
       const sx=(it.x-camX)*z+cx0,sy=(it.y-camY)*z+cy0;
-      if(sx<-260||sy<-260||sx>lw+260||sy>lh+260)continue;
+      const nm=Math.max(260,blobExt(it)*z+30);
+      if(sx<-nm||sy<-nm||sx>lw+nm||sy>lh+nm)continue;
       drawNebula(it,sx,sy,z);bodiesDrawn++;
     }
     drawStars(c.stars,camX,camY);
     for(const it of c.items)if(it.t==='dark'){
       const sx=(it.x-camX)*z+cx0,sy=(it.y-camY)*z+cy0;
-      if(sx<-180||sy<-180||sx>lw+180||sy>lh+180)continue;
+      const dm=Math.max(180,blobExt(it)*z+30);
+      if(sx<-dm||sy<-dm||sx>lw+dm||sy>lh+dm)continue;
       lctx.fillStyle=P.str[0];
       for(const b of it.blobs){
         lctx.globalAlpha=b.a*.6;
@@ -2031,6 +2233,7 @@ function draw(){
       lctx.globalAlpha=1;
     }
   });
+  if(S.stream&&S.sdual)post(1);                       /* stage 1: stars, nebulae, haze, dark clouds */
   drawMegas(cx0,cy0);
   /* near layer — pass 1: light sources */
   sunPts=[];
@@ -2038,7 +2241,9 @@ function draw(){
   eachChunk(LAYERS[2],(c,camX,camY,z)=>{
     for(const it of c.items){
       const sx=(it.x-camX)*z+cx0,sy=(it.y-camY)*z+cy0;
-      if(sx<-90||sy<-90||sx>lw+90||sy>lh+90)continue;
+      const m1=it.t==='binary'?(it.orb+Math.max(it.s1.r,it.s2.r)*3.9)*z+16
+        :it.t==='sun'?it.r*3.9*z+16:it.t==='dyson'?it.r*4.4*z+20:it.t==='bhole'?it.r*2.4*z+16:0,mm=Math.max(90,m1);
+      if(sx<-mm||sy<-mm||sx>lw+mm||sy>lh+mm)continue;
       if(it.t==='sun'){drawSun(it,sx,sy,z);sunPts.push({x:sx,y:sy});bodiesDrawn++;}
       else if(it.t==='binary'){
         const a=wt*it.w+it.ph,ox=Math.cos(a)*it.orb*z,oy=Math.sin(a)*it.orb*z*.5;
@@ -2060,6 +2265,9 @@ function draw(){
       else if(it.t==='dyson'||it.t==='mega')m=(it.r+14)*z;
       else if(it.t==='rift'||it.t==='storm')m=90;
       else if(it.t==='sign')m=it.hitR*z*1.6+60;else if(it.t==='worm')m=(it.r*2+10)*z;else if(it.t==='beacon')m=(it.L+10)*z;else if(it.t==='field')m=(it.hitR+24)*z;
+      else if(it.frames)m=Math.max(60,Math.max(it.frames[0].length,it.frames[0][0].length)*(it.scale||1)*S.sprSize*z*.8+24);
+      else if(it.img&&IMGS[it.img])m=Math.max(60,Math.max(IMGS[it.img].w,IMGS[it.img].h)*(it.scale||1)*S.sprSize*z*.95+24);
+      m=Math.max(m,((it.t==='planet'?planetExt(it):(CULLX[it.t]||0))+(it.frames||it.img?14:0))*z+14);
       if(sx<-m||sy<-m||sx>lw+m||sy>lh+m)continue;
       if(it.t==='planet'){drawPlanet(it,sx,sy,z,sunPts);bodiesDrawn++;}
       else if(it.t==='station'){drawStation(it,sx,sy,z);bodiesDrawn++;}
@@ -2117,14 +2325,19 @@ function draw(){
     }
     lctx.globalAlpha=1;
   }
-  post();
+  post(S.stream&&S.sdual?2:0);
   lctx.globalAlpha=1;
   for(const f of spriteQ)f();
   spriteQ.length=0;
   /* reroll crossfade: the frozen old frame (a small canvas, scaled by CSS) fades out over the new universe */
   if(fade.active){
-    const k=(performance.now()-fade.t0)/FADE_DUR;
-    if(k>=1||fadeC.width!==lw||fadeC.height!==lh){fade.active=false;fadeC.style.display='none';}
+    const k=(performance.now()-fade.t0)/(fade.snap?900:FADE_DUR);
+    if(k>=1||fadeC.width!==lw||fadeC.height!==lh){fade.active=false;fadeC.style.display='none';fade.snap=null;}
+    else if(fade.snap){                 /* stream: hole grows from the centre in crisp 2x2 blocks, ~15 steps/s, no blending */
+      const step=Math.floor(k*14);
+      if(step!==fade.step){fade.step=step;irisMask(step/14);}
+      fadeC.style.opacity=1;
+    }
     else{const e=k*k*(3-2*k);fadeC.style.opacity=(1-e).toFixed(3);}
   }
 }
@@ -2357,7 +2570,8 @@ function doReroll(customSeed){
     fctx.drawImage(cv,0,0);
     fadeC.style.width=cv.style.width;fadeC.style.height=cv.style.height;fadeC.style.opacity=1;fadeC.style.display='block';
     fade.active=true;fade.t0=performance.now();
-  }catch(err){fade.active=false;fadeC.style.display='none';}
+    fade.snap=S.stream?fctx.getImageData(0,0,lw,lh):null;fade.step=-1;
+  }catch(err){fade.active=false;fadeC.style.display='none';fade.snap=null;}
   const v=customSeed!==undefined?customSeed:
     Math.random().toString(36).slice(2,8).toUpperCase();
   const si=panel.querySelector('.seedrow input');
@@ -2451,6 +2665,47 @@ function doReroll(customSeed){
   });
   sec.appendChild(palWrap);
 }
+/* --- stream mode --- */
+{
+  const sec=section('STREAM MODE');
+  const f2=v=>(+v).toFixed(2);
+  const tb=el('button','btn');tb.style.cssText='width:100%;justify-content:center';
+  const tbl=()=>{tb.classList.toggle('on',S.stream);tb.textContent='STREAM MODE: '+(S.stream?'ON':'OFF');};
+  tb.addEventListener('click',()=>{S.stream=!S.stream;tbl();applyStream();});
+  tbl();sec.appendChild(tb);window._streamUI=tbl;
+  const note=el('div');note.style.cssText='font-size:12px;opacity:.65;line-height:1.35;margin:6px 0 4px';
+  note.textContent='Smart dither (only where gradients matter), no dot matrix / twinkle, whole-pixel scrolling, 4px-aligned pixel grid, 30 fps cap. Keeps detail alive at low bitrate. Key: V';
+  sec.appendChild(note);
+  const tip=el('div');tip.style.cssText='font-size:12px;opacity:.65;line-height:1.35;margin:2px 0 6px';
+  tip.textContent='OBS tips: browser source = your output resolution (no rescale), x264 preset medium or slower, custom options  deblock=-2:-2 aq-mode=3, CBR, keyframe 2s.';
+  sec.appendChild(tip);
+  /* look vs bitrate: measured at 600-1200 kbps, 1080p30 */
+  const PRE={RICH:{sdither:.65,ssep:22,sdcell:false},BALANCED:{sdither:.5,ssep:34,sdcell:false},LEAN:{sdither:.45,ssep:48,sdcell:true}};
+  const prow=el('div');prow.style.cssText='display:flex;gap:6px;margin:4px 0 2px';
+  const pbs={};
+  const same=n=>{const q=PRE[n];return Math.abs(S.sdither-q.sdither)<.001&&S.ssep===q.ssep&&S.sdcell===q.sdcell;};
+  const prl=()=>{for(const n in pbs)pbs[n].classList.toggle('on',same(n));};
+  for(const n in PRE){
+    const b=el('button','btn mini');b.textContent=n;b.style.flex='1';pbs[n]=b;
+    b.addEventListener('click',()=>{Object.assign(S,PRE[n]);for(const k of['sdither','ssep']){if(inputs[k]){inputs[k].value=S[k];if(updaters[k])updaters[k]();}}
+      if(P.cache)P.cache.fill(0);resetMixCache();rebuildLUT();dcl2&&dcl2();prl();});
+    prow.appendChild(b);
+  }
+  sec.appendChild(prow);
+  slider(sec,'STREAM FPS CAP','sfps',15,60,5,v=>v+' FPS');
+  slider(sec,'STREAM DITHER','sdither',0,1,.05,f2,rebuildLUT);
+  slider(sec,'SKIP DITHER BELOW STEP','ssep',0,80,2,v=>v,rebuildLUT);
+  slider(sec,'STAR BLINK (STEPPED)','stw',0,1,.05,f2);
+  const dc=el('button','btn');dc.style.cssText='width:100%;justify-content:center;margin-top:6px';
+  const dcl=()=>{dc.classList.toggle('on',S.sdcell);try{prl();}catch(e){}dc.textContent='COARSE DITHER (2X2): '+(S.sdcell?'ON':'OFF');};
+  dc.addEventListener('click',()=>{S.sdcell=!S.sdcell;dcl();if(P.cache)P.cache.fill(0);});
+  dcl();sec.appendChild(dc);
+  window.dcl2=dcl;prl();
+  const ck=el('button','btn');ck.style.cssText='width:100%;justify-content:center;margin-top:6px';
+  const ckl=()=>{ck.classList.toggle('on',S.chunky);ck.textContent='CHUNKY 8PX: '+(S.chunky?'ON':'OFF');};
+  ck.addEventListener('click',()=>{S.chunky=!S.chunky;ckl();if(S.stream)applyStream();});
+  ckl();sec.appendChild(ck);
+}
 /* --- display --- */
 {
   const sec=section('DISPLAY / HALFTONE');
@@ -2508,7 +2763,7 @@ function doReroll(customSeed){
   const none=el('button','btn mini');none.textContent='NONE';
   bar.appendChild(all);bar.appendChild(none);sec.appendChild(bar);
   const grid=el('div','chips');
-  const rebuild=()=>{rebuildStamp();warm();refresh();};
+  const rebuild=()=>{purgeLive();rebuildStamp();warm();refresh();};
   const refresh=()=>grid.querySelectorAll('.chip').forEach(c=>{
     c.classList.toggle('on',!!ON[c.dataset.k]);});
   TYPELIST.forEach(t=>{
@@ -2529,6 +2784,7 @@ function setPanel(open){
   panel.classList.toggle('hidden',!open);
   document.body.classList.toggle('panelClosed',!open);
   panelToggle.innerHTML=open?ICON_OPEN:ICON_CLOSED;
+  const dk=document.getElementById('dkPanel');if(dk)dk.classList.toggle('on',open);
 }
 panelToggle.addEventListener('click',()=>setPanel(panel.classList.contains('hidden')));
 
@@ -2557,29 +2813,61 @@ addEventListener('keydown',e=>{
 /* ================================================================
    INPUT
    ================================================================ */
-let dragging=false,dragMoved=0,lastPX=0,lastPY=0;
+let dragging=false,dragMoved=0,lastPX=0,lastPY=0,hitSlackK=1;
+const isMob=()=>document.body.classList.contains('mob');
+const ptrs=new Map();let pinch=null,wasMulti=false;
+function setZoomDirect(z){S.ztzoom=clamp(z,.35,3);zoom=S.ztzoom;if(inputs.ztzoom)inputs.ztzoom.value=S.ztzoom;}
 cv.addEventListener('pointerdown',e=>{
-  dragging=true;dragMoved=0;lastPX=e.clientX;lastPY=e.clientY;
-  cv.classList.add('drag');
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
+  if(ptrs.size===1){dragging=true;dragMoved=0;wasMulti=false;lastPX=e.clientX;lastPY=e.clientY;cv.classList.add('drag');}
+  else if(ptrs.size===2){
+    wasMulti=true;dragMoved=1e9;dragging=false;
+    const [a,b]=[...ptrs.values()];
+    pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:S.ztzoom,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};
+  }
 });
 cv.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);if(!p)return;
+  p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size>=2&&pinch){                       /* two fingers: pinch to zoom, midpoint drags */
+    const [a,b]=[...ptrs.values()];
+    const d=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    cam.x-=(mx-pinch.mx)/PX/zoom;cam.y-=(my-pinch.my)/PX/zoom;
+    pinch.mx=mx;pinch.my=my;
+    setZoomDirect(pinch.z*d/pinch.d);
+    return;
+  }
   if(!dragging)return;
   const dx=e.clientX-lastPX,dy=e.clientY-lastPY;
   dragMoved+=Math.abs(dx)+Math.abs(dy);
   lastPX=e.clientX;lastPY=e.clientY;
   cam.x-=dx/PX/zoom;cam.y-=dy/PX/zoom;
 });
-cv.addEventListener('pointerup',e=>{
-  dragging=false;cv.classList.remove('drag');
-  if(dragMoved<5){
-    if(fx.length<24)fx.push({x:e.clientX/PX,y:e.clientY/PX,t0:rt});
-    scanAt(e.clientX,e.clientY);
+function endPtr(e,allowTap){
+  if(!ptrs.has(e.pointerId))return;
+  ptrs.delete(e.pointerId);
+  if(ptrs.size===0){
+    dragging=false;pinch=null;cv.classList.remove('drag');
+    const lim=e.pointerType==='mouse'?5:14;       /* fingers wobble: bigger tap tolerance */
+    if(allowTap&&!wasMulti&&dragMoved<lim){
+      hitSlackK=e.pointerType==='mouse'?1:1.7;    /* and a fatter scan target */
+      if(fx.length<24)fx.push({x:e.clientX/PX,y:e.clientY/PX,t0:rt});
+      scanAt(e.clientX,e.clientY);hitSlackK=1;
+    }
+    wasMulti=false;
+  }else if(ptrs.size===1){                         /* lifted one of two fingers: keep panning with the other */
+    pinch=null;const q=[...ptrs.values()][0];lastPX=q.x;lastPY=q.y;dragging=true;
   }
-});
+}
+cv.addEventListener('pointerup',e=>endPtr(e,true));
+cv.addEventListener('pointercancel',e=>endPtr(e,false));
+cv.addEventListener('lostpointercapture',e=>endPtr(e,false));
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());   /* iOS page pinch */
 cv.addEventListener('wheel',e=>{
   e.preventDefault();
-  S.ztzoom=clamp(S.ztzoom*Math.exp(-e.deltaY*.0012),.35,3);
+  S.ztzoom=clamp(S.ztzoom*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0012)),.35,3);   /* ctrl+wheel = trackpad pinch */
   if(inputs.ztzoom)inputs.ztzoom.value=S.ztzoom;
 },{passive:false});
 
@@ -2589,7 +2877,7 @@ cv.addEventListener('wheel',e=>{
 const hSector=document.getElementById('hSector'),hHdg=document.getElementById('hHdg'),
       hVel=document.getElementById('hVel'),hZoom=document.getElementById('hZoom'),
       hBodies=document.getElementById('hBodies'),hFps=document.getElementById('hFps'),
-      hJump=document.getElementById('hJump');
+      hJump=document.getElementById('hJump'),hLoad=document.getElementById('hLoad');
 let last=performance.now(),lastRender=-1e9,simAcc=0;
 let hudT=0,fpsC=0,fpsT=0,fpsV=60,pruneT=0,workMs=0,lod=0,lodHi=0,lodLo=0;
 function fmtRem(ms){
@@ -2599,6 +2887,24 @@ function fmtRem(ms){
          String(Math.floor(s/60)%60).padStart(2,'0')+':'+
          String(s%60).padStart(2,'0');
 }
+/* ---- stream load gauge: fraction of pixels that change between two rendered frames predicts the encoder's bitrate.
+   Calibrated against x264 (medium, CRF 25, 1080p30) on captured runs of this scene: kbps ~= 157*changed% + 101 (mean error ~50 kbps). ---- */
+let ldPrev=null,ldChg=0,ldN=0,ldPhase=0;
+function loadProbe(){
+  ldPhase=(ldPhase+1)%12;
+  if(ldPhase===0){ldPrev=new Uint32Array(lctx.getImageData(0,0,lw,lh).data.buffer.slice(0));}
+  else if(ldPhase===1&&ldPrev){
+    const cur=new Uint32Array(lctx.getImageData(0,0,lw,lh).data.buffer),n=cur.length;
+    if(ldPrev.length===n){let c=0;for(let i=0;i<n;i++)if(cur[i]!==ldPrev[i])c++;const p=100*c/n;ldChg=ldN?ldChg+(p-ldChg)*.12:p;ldN++;}
+    ldPrev=null;
+  }
+}
+function loadText(){
+  if(!ldN)return'…';
+  const fps=Math.max(10,Math.min(60,fpsV||30)),est=(157*ldChg*fps/30+101),area=innerWidth*innerHeight/2073600;
+  const k=Math.round(est*Math.min(1.5,Math.max(.25,area))/10)*10;
+  return'~'+k+'k '+(est<450?'LIGHT':est<900?'MEDIUM':'HEAVY');
+}
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.1,(now-last)/1000);last=now;rt+=dt;
@@ -2606,9 +2912,9 @@ function frame(now){
   /* wall-clock reroll schedule (immune to RAF throttling) */
   if(S.autoReroll&&Date.now()>=nextReroll)doReroll();
   /* idle UI auto-hide */
-  if(!uiLocked&&performance.now()-lastAct>IDLE_MS)hideUI();
+  if(!uiLocked&&!(isMob()&&!panel.classList.contains('hidden'))&&performance.now()-lastAct>(isMob()?7000:IDLE_MS))hideUI();
   /* FPS limiter */
-  if(now-lastRender<1000/S.fps-.5)return;
+  if(now-lastRender<1000/(S.stream?Math.min(S.fps,S.sfps):S.fps)-.5)return;
   const step=Math.min(.25,simAcc);simAcc=0;lastRender=now;
   fpsC++;fpsT+=step;if(fpsT>=.5){fpsV=Math.round(fpsC/fpsT);fpsC=0;fpsT=0;}
   const w0=performance.now();
@@ -2623,6 +2929,7 @@ function frame(now){
     zoom+=(S.ztzoom-zoom)*Math.min(1,step*8);
     warm();
     draw();
+    if(S.stream)loadProbe();
   }catch(err){fault(err.message);}
   workMs+=(performance.now()-w0-workMs)*.1;
   if(workMs>16){lodHi+=step;lodLo=0;}else if(workMs<9){lodLo+=step;lodHi=0;}else{lodHi=0;lodLo=0;}
@@ -2636,6 +2943,7 @@ function frame(now){
     hZoom.textContent=zoom.toFixed(2)+'x';
     hBodies.textContent=bodiesDrawn;
     hFps.textContent=fpsV;
+    hLoad.textContent=S.stream?loadText():'OFF';
     hJump.textContent=fade.active?'JUMPING…':
       (S.autoReroll?fmtRem(nextReroll-Date.now()):'—');
     if(updaters.ztzoom&&document.activeElement!==inputs.ztzoom){
@@ -2847,7 +3155,7 @@ function blitImg(s,sc,tc,hue,px,py,ang,flipV){
   if(ang)lctx.rotate(ang);
   if(flipV)lctx.scale(1,-1);
   lctx.imageSmoothingEnabled=false;
-  const w=s.w*sc,h=s.h*sc;
+  const w=Math.max(1,Math.round(s.w*sc)),h=Math.max(1,Math.round(s.h*sc));
   lctx.drawImage(c,0,0,s.w,s.h,-(w>>1),-(h>>1),w,h);
   lctx.restore();
 }
@@ -2866,7 +3174,7 @@ function rotSpecial(o){
 function pickW(R,tbl){let tot=0;for(const k in tbl)tot+=tbl[k].w;let v=R()*tot;for(const k in tbl){v-=tbl[k].w;if(v<=0)return k;}return Object.keys(tbl)[0];}
 function drawImgItem(o,sx,sy,s){
   const sp=IMGS[o.img];if(!sp||!sp.ready)return;
-  const sc=Math.max(1,Math.round((o.scale||1)*S.sprSize*s)),fo=floatOff(o),px=sx+fo[0]*s,py=sy+fo[1]*s;
+  const sc=Math.max((o.scale||1)*S.sprSize*s,.15),fo=floatOff(o),px=sx+fo[0]*s,py=sy+fo[1]*s;
   if(o.glow){
     if(o._gp!==P.i){o._gc=CS(nearT(sp.glowC[0],sp.glowC[1],sp.glowC[2]));o._gp=P.i;}
     lctx.fillStyle=o._gc;lctx.globalAlpha=(.05+.04*Math.sin(wt*1.3+o.ph))*(S.glow*.75+.25)*1.6;
@@ -2913,9 +3221,11 @@ function drawImgShip(sh,sx,sy,sc){
     if(ang)lctx.rotate(ang);
     if(flipV)lctx.scale(1,-1);
     lctx.fillStyle=tc?sp.fc:CS(sh.cols.E);
+    let ei=0;
     for(const e of sp.eng){
-      const len=sc*(1+Math.random()*2.5)*Math.max(1,sp.h/24),th=Math.max(sc,Math.min(e[2]*sc*.5,4*sc));
-      lctx.globalAlpha=.4+Math.random()*.5;
+      const r1=fl((sh.rs||0)*.013+ei),r2=fl((sh.rs||0)*.017+ei+.5);ei++;
+      const len=sc*(1+r1*2.5)*Math.max(1,sp.h/24),th=Math.max(sc,Math.min(e[2]*sc*.5,4*sc));
+      lctx.globalAlpha=.4+r2*.5;
       lctx.fillRect(Math.floor(e[0]*sc-len),Math.floor(e[1]*sc-th/2),len,th);
     }
     lctx.restore();lctx.globalAlpha=1;
@@ -2924,7 +3234,7 @@ function drawImgShip(sh,sx,sy,sc){
 }
 function drawUfoImg(u,sx,sy){
   const sp=IMGS[u.img];if(!sp||!sp.ready)return;
-  const sc=Math.max(1,Math.round(zoom*S.sprSize)),y=sy+Math.sin(wt*1.4+u.ph)*1.5,hh=sp.h*sc/2;
+  const sc=Math.max(zoom*S.sprSize,.25),y=sy+Math.sin(wt*1.4+u.ph)*1.5,hh=sp.h*sc/2;
   if(Math.sin(rt*.7+u.ph)>.2){
     const fl=.5+.5*Math.sin(rt*17);
     lctx.fillStyle=CS(nearT(255,225,110));lctx.globalAlpha=.14+.2*fl;
@@ -2989,18 +3299,23 @@ function sprCanvas(o,fi,sc,tc){
   }
   m.set(key,c);return c;
 }
+/* draws at ANY scale: cached at the next whole pixel size, then resampled (nearest) to the exact zoomed size */
+function sprDraw(o,fi,sc,tc){
+  const k=Math.min(8,Math.max(1,Math.ceil(sc-.001))),c=sprCanvas(o,fi,k,tc),f=sc/k;
+  const w=Math.max(1,Math.round(c.width*f)),h=Math.max(1,Math.round(c.height*f));
+  lctx.imageSmoothingEnabled=false;
+  lctx.drawImage(c,-(w>>1),-(h>>1),w,h);
+}
 function blitSpr(o,fi,sc,tc,px,py,ang){
-  const c=sprCanvas(o,fi,sc,tc);
   lctx.save();lctx.translate(Math.round(px),Math.round(py));
   if(ang)lctx.rotate(ang);
-  lctx.imageSmoothingEnabled=false;
-  lctx.drawImage(c,-(c.width>>1),-(c.height>>1));
+  sprDraw(o,fi,sc,tc);
   lctx.restore();
 }
 function drawSpr(o,sx,sy,s,glowR,glowA,bobSp){
-  const sc=Math.max(1,Math.round(o.scale*S.sprSize*s));
+  const sc=Math.max(o.scale*S.sprSize*s,.12);
   const fo=floatOff(o);
-  const px=sx+fo[0]*s,py=sy+fo[1]*s+Math.sin(wt*bobSp+o.ph)*1.2;
+  const px=sx+fo[0]*s,py=sy+fo[1]*s+Math.sin(wt*bobSp+o.ph)*1.2*s;
   lctx.fillStyle=CS(P.top[0]);lctx.globalAlpha=glowA;circ(px,py,glowR*sc);lctx.globalAlpha=1;
   let fi=0;
   if(o.frames.length>1&&o.fps>0){
@@ -3014,7 +3329,7 @@ function drawSpr(o,sx,sy,s,glowR,glowA,bobSp){
 /* ---- neon sign renderer: draws into a scratch canvas, then blits rotated with hard edges ---- */
 let sgC=null,sgG=null;
 function renderSign(o,sx,sy,s,tc){
-  const sc=Math.max(1,Math.round(2.4*s)),LH=7,ADV=6.5,GAP=3,nl=o.lineL.length;
+  const sf=Math.max(2*s,.3),sc=Math.max(1,Math.ceil(sf-.01)),fk=sf/sc,LH=7,ADV=6.5,GAP=3,nl=o.lineL.length;
   const wMax=Math.max.apply(null,o.lineL.map(l=>l.length));
   const W=Math.ceil((wMax*ADV-1.5)*sc),H=(nl*LH+(nl-1)*GAP)*sc,pad=Math.ceil(sc*5);
   const CW=W+pad*2,CH=H+pad*2,ox=CW>>1,oy=CH>>1;
@@ -3068,13 +3383,13 @@ function renderSign(o,sx,sy,s,tc){
   lctx.save();lctx.translate(Math.round(sx),Math.round(sy));
   const ang=rotAng(o,true);if(ang)lctx.rotate(ang);
   lctx.imageSmoothingEnabled=false;
-  lctx.drawImage(sgC,0,0,CW,CH,-ox,-oy,CW,CH);
+  lctx.drawImage(sgC,0,0,CW,CH,-Math.round(ox*fk),-Math.round(oy*fk),Math.max(1,Math.round(CW*fk)),Math.max(1,Math.round(CH*fk)));
   lctx.restore();lctx.globalAlpha=1;
 }
 /* ---- ship formations ---- */
 function spawnShip(){
   const vr=viewRect();
-  const si=pick(Math.random,SIPOOL),len=shipLen(si),M=60+len;
+  const si=pick(Math.random,SIPOOL),len=shipLen(si),M=Math.min(450,(60+len)/Math.min(1,zoom));
   const side=(Math.random()*4)|0;
   let x,y;
   if(side===0){x=vr.x0-M;y=vr.y0+Math.random()*(vr.y1-vr.y0);}
@@ -3146,7 +3461,7 @@ function drawNovas(z,cx0,cy0){
 }
 /* ---- wormhole / void jelly / lighthouse rock ---- */
 function drawWorm(o,sx,sy,s){
-  const r=Math.max(6,o.r*s);
+  const r=Math.max(3,o.r*s);
   lctx.fillStyle=CS(o.cC);lctx.globalAlpha=.07*(S.glow*.75+.25);circ(sx,sy,r*1.9);
   lctx.globalAlpha=.1*(S.glow*.75+.25);circ(sx,sy,r*1.4);
   for(let a=0;a<o.arms;a++)for(let k=0;k<34;k++){
@@ -3163,7 +3478,7 @@ function drawWorm(o,sx,sy,s){
   lctx.globalAlpha=1;
 }
 function drawJelly(o,sx,sy,s){
-  const R=Math.max(3,o.r*s),pu=Math.sin(wt*o.sp+o.ph),bw=R*(1+.14*pu),bh=R*(.75-.14*pu);
+  const R=Math.max(1.5,o.r*s),pu=Math.sin(wt*o.sp+o.ph),bw=R*(1+.14*pu),bh=R*(.75-.14*pu);
   lctx.save();lctx.translate(sx,sy+Math.sin(wt*.4+o.ph)*2);lctx.rotate(Math.sin(wt*.3+o.ph)*.22);
   lctx.fillStyle=CS(o.cC);lctx.globalAlpha=.1*(S.glow*.75+.25);
   lctx.beginPath();lctx.ellipse(0,0,bw*1.6,bh*1.6,0,0,TAU);lctx.fill();
@@ -3182,7 +3497,7 @@ function drawJelly(o,sx,sy,s){
   lctx.restore();lctx.globalAlpha=1;
 }
 function drawBeacon(o,sx,sy,s){
-  const r=Math.max(4,o.r*s),a=wt*o.w+o.ph,L=o.L*s,fl=.75+.25*Math.sin(wt*5+o.ph),ly=sy-r*1.15;
+  const r=Math.max(2,o.r*s),a=wt*o.w+o.ph,L=o.L*s,fl=.75+.25*Math.sin(wt*5+o.ph),ly=sy-r*1.15;
   lctx.fillStyle=CS(o.cBeam);
   for(let q=0;q<2;q++){
     const b=a+q*Math.PI;
@@ -3232,6 +3547,21 @@ function planetExtras(o,sx,sy,r,ca,sa){
    v12: MEGA events (giant plasma suns, giant black holes), click priority, fullscreen
    ================================================================ */
 const megas=[];let megaTimer=180+Math.random()*180;
+const NOARR=[];
+/* anything already in flight must vanish the moment its type is switched off (NONE used to leave them behind) */
+function purgeLive(){
+  if(!ON.ship)ships.length=0;
+  if(!ON.comet)comets.length=0;
+  if(!ON.ufo)ufos.length=0;
+  if(!ON.astro)astro.length=0;
+  if(!ON.nova)novas.length=0;
+  if(!ON.meteor)meteors.length=0;
+  if(!ON.megaev)megas.length=0;
+  if(selected){
+    if(selected.it)closeInspector();           /* chunk items are rebuilt with the new filter */
+    else if(selected.ent&&![ships,comets,ufos,astro,novas,megas].some(a=>a.includes(selected.ent)))closeInspector();
+  }
+}
 /* ---- tileable plasma textures, generated once shortly after load ---- */
 let SUNTEX=null;
 function pn(x,y,per,s){
@@ -3320,7 +3650,7 @@ function spawnMega(kind){
 function updateMegas(dt){
   megaTimer-=dt;
   if(megaTimer<0){
-    if(ON.mega&&megas.length===0)spawnMega(pickKind());
+    if(ON.megaev&&megas.length===0)spawnMega(pickKind());
     megaTimer=S.megaMin*60*(.6+Math.random()*.8);
   }
   for(let i=megas.length-1;i>=0;i--){const m=megas[i];m.t+=dt;
@@ -3329,7 +3659,7 @@ function updateMegas(dt){
 function drawMegas(cx0,cy0){
   const z=zoom;let shake=0;
   for(const m of megas){
-    const sx=(m.x-cam.x)*z+cx0,sy=(m.y-cam.y)*z+cy0,ext=m.ext*z;
+    const sx=(m.x-cam.x)*z+cx0,sy=(m.y-cam.y)*z+cy0,ext=m.ext*z*(m.kind==='sun'?1.7:m.kind==='rift'?1.8:2.4)+40;
     if(sx<-ext||sy<-ext||sx>lw+ext||sy>lh+ext)continue;
     if(m.kind==='sun')drawMegaSun(m,sx,sy,z);else if(m.kind==='rift'){drawMegaRift(m,sx,sy,z);shake=Math.max(shake,m.shake||0);}else drawMegaBH(m,sx,sy,z);
     bodiesDrawn++;
@@ -3417,7 +3747,7 @@ function drawMegaBH(m,sx,sy,z){
       const c=orbAt(o,t);if((Math.sin(c.a)>0)!==front||c.rr<1.25||c.p<.04)continue;
       const q=pos(c.a,c.rr*R,o.sq);
       if(!front&&Math.hypot(q[0]-sx,q[1]-sy)<R*1.05)continue;
-      const sc=Math.max(1,Math.round(z*.8)),ang=o.img[0]==='s'?c.a+m.dir*Math.PI/2:t*.4+i;
+      const sc=Math.max(z,.25),ang=o.img[0]==='s'?c.a+m.dir*Math.PI/2:t*.4+i;
       if(S.crisp)spriteQ.push(()=>blitImg(sp,sc,true,0,q[0],q[1],ang,false));else blitImg(sp,sc,false,0,q[0],q[1],ang,false);
     }
   };
@@ -3450,20 +3780,20 @@ function scanAt(mx,my){
       for(const it of c.items){
         if(it.t==='haze')continue;
         const sx=(it.x-camX)*z+cx0,sy=(it.y-camY)*z+cy0;
-        const hr=Math.max(8,(it.hitR||it.size||it.r||8)*z);
+        const hr=Math.max(8*hitSlackK,(it.hitR||it.size||it.r||8)*z);
         const fo=(it.frames||it.img)?floatOff(it):null;
         const dist=Math.hypot(lx-sx-(fo?fo[0]*z:0),ly-sy-(fo?fo[1]*z:0));
-        consider(tier,dist,hr,6,{it,p:L.p});
+        consider(tier,dist,hr,6*hitSlackK,{it,p:L.p});
       }
     });
     for(const pool of [ships,comets,ufos,astro,novas])for(const e of pool){
       const sx=(e.x-cam.x)*z+cx0,sy=(e.y-cam.y)*z+cy0;
-      consider(0,Math.hypot(lx-sx,ly-sy),Math.max(10,(e.hr||0)*z),10,{ent:e});
+      consider(0,Math.hypot(lx-sx,ly-sy),Math.max(10*hitSlackK,(e.hr||0)*z),10*hitSlackK,{ent:e});
     }
     for(const m of megas){
       const sx=(m.x-cam.x)*z+cx0,sy=(m.y-cam.y)*z+cy0;
-      if(m.kind==='rift')consider(1.5,riftDist(m,lx,ly,z,cx0,cy0),Math.max(8,m.W*z*Math.max(.35,m.open||0)),6,{ent:m});
-      else consider(1.5,Math.hypot(lx-sx,ly-sy),m.hr*z,6,{ent:m});
+      if(m.kind==='rift')consider(1.5,riftDist(m,lx,ly,z,cx0,cy0),Math.max(8,m.W*z*Math.max(.35,m.open||0)),6*hitSlackK,{ent:m});
+      else consider(1.5,Math.hypot(lx-sx,ly-sy),m.hr*z,6*hitSlackK,{ent:m});
     }
     if(best)openInspector(best);else closeInspector();
   }catch(err){fault('scan: '+err.message);closeInspector();}
@@ -3490,7 +3820,8 @@ addEventListener('keydown',e=>{
   const t=e.target;if(t&&t.tagName==='INPUT')return;
   const k=e.key.toLowerCase();
   if(k==='f')toggleFS();
-  else if(k==='m')spawnMega(pickKind());
+  else if(k==='v'){S.stream=!S.stream;if(window._streamUI)window._streamUI();applyStream();}
+  else if(k==='m'&&ON.megaev)spawnMega(pickKind());
 });
 
 /* ================================================================
@@ -3691,7 +4022,7 @@ function drawMegaRift(m,sx,sy,z){
     const sp=IMGS[d.img];if(!sp||!sp.ready)continue;
     const ph=((t+d.off)/d.T)%1,u=(d.s-.5)*L,hw=riftHalf(m,u)*o,dd=d.D*Math.pow(1-ph,1.5);
     if(dd<4||ph<.03)continue;
-    const px=X(u,riftV(m,u)+d.side*(hw+dd)),py=Y(u,riftV(m,u)+d.side*(hw+dd)),sc=Math.max(1,Math.round(z*.8)),ang=t*d.spin;
+    const px=X(u,riftV(m,u)+d.side*(hw+dd)),py=Y(u,riftV(m,u)+d.side*(hw+dd)),sc=Math.max(z,.25),ang=t*d.spin;
     if(S.crisp)spriteQ.push(()=>blitImg(sp,sc,true,0,px,py,ang,false));else blitImg(sp,sc,false,0,px,py,ang,false);
   }
   /* flash + shake */
@@ -3740,6 +4071,36 @@ if(URLC.pal!==null&&URLC.pal!==0){const b=panel.querySelectorAll('.pal')[URLC.pa
 if(S.autoReroll)nextReroll=Date.now()+S.rerollMin*60000;
 if(URLC.ui===false){uiLocked=true;hideUI();}
 if(URLC.fs){const arm=()=>{removeEventListener('pointerdown',arm);removeEventListener('keydown',arm);if(!fsEl())toggleFS();};addEventListener('pointerdown',arm);addEventListener('keydown',arm);}
+/* ---------------- mobile dock ---------------- */
+{
+  const $=id=>document.getElementById(id);
+  const stepZoom=f=>{S.ztzoom=clamp(S.ztzoom*f,.35,3);if(inputs.ztzoom)inputs.ztzoom.value=S.ztzoom;if(updaters.ztzoom)updaters.ztzoom();};
+  $('dkOut').addEventListener('click',()=>stepZoom(1/1.3));
+  $('dkIn').addEventListener('click',()=>stepZoom(1.3));
+  $('dkPause').addEventListener('click',()=>{
+    const pb=[...panel.querySelectorAll('.btn')].find(b=>/PAUSE|RESUME/.test(b.textContent));
+    if(pb)pb.click();else S.paused=!S.paused;
+    $('dkPause').classList.toggle('on',S.paused);
+    $('dkPause').querySelector('span').textContent=S.paused?'PLAY':'PAUSE';
+  });
+  $('dkPanel').addEventListener('click',()=>setPanel(panel.classList.contains('hidden')));
+  $('dkPanel').classList.toggle('on',!panel.classList.contains('hidden'));
+  const canFS=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+  if(canFS)$('dkFs').addEventListener('click',toggleFS);
+  else{$('dkFs').style.display='none';fsBtn.style.display='none';}   /* iPhone Safari has no fullscreen API */
+  $('insClose').addEventListener('click',closeInspector);
+  const hint=$('hint');
+  if(isMob()){
+    hint.innerHTML='DRAG: PAN &nbsp;/&nbsp; PINCH: ZOOM &nbsp;/&nbsp; TAP: SCAN';
+    hint.classList.add('show');setTimeout(()=>hint.classList.remove('show'),9000);
+    addEventListener('pointerdown',()=>hint.classList.remove('show'),{once:true});
+  }
+  let wl=null;
+  const wake=async()=>{try{if(isMob()&&'wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen');}catch(e){}};
+  addEventListener('pointerdown',wake,{once:true});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wl)wake();});
+}
+purgeLive();
 if(ON.ship)spawnShip();
 requestAnimationFrame(frame);
 </script>
